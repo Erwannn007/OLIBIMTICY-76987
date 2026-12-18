@@ -41,7 +41,8 @@ button.danger { background: #ffb3a8; }
 #hud > * { pointer-events: auto; }
 #who { background: var(--paper); border: 3px solid var(--ink); padding: 6px 10px; box-shadow: 3px 3px 0 var(--ink); white-space: nowrap; }
 #who .lbl { opacity: .6; font-size: 12px; }
-.hud-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.hud-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: 1; min-width: 0; }
+@media (max-width: 520px) { .hud-btns button { padding: 4px 6px; font-size: 11px; } #who { padding: 4px 6px; font-size: 12px; } #who .lbl { display: none; } }
 .hud-btns button { padding: 5px 8px; font-size: 13px; }
 
 #toast {
