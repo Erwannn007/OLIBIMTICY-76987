@@ -435,7 +435,12 @@ function frame(t) {
   document.body.classList.add('ready');
   requestAnimationFrame(frame);
   save();
-  if (location.hash.startsWith('#creator')) openCreator(location.hash.includes('new') ? 'new' : 'edit');
+  if (location.hash.startsWith('#creator')) {
+    openCreator(location.hash.includes('new') ? 'new' : 'edit');
+    // debug : #creator-body-hd = vue corps en HD (captures de controle)
+    if (location.hash.includes('body')) creator.setView('body');
+    if (location.hash.includes('hd')) { studioHD = true; resize(false); }
+  }
   window.game = { figures, world, cam, openCreator, spawnRandom };
 })();
 

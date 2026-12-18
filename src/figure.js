@@ -14,6 +14,16 @@ export async function loadFigureAsset(url) {
   const ids = { Hair: new Set(), Hat: new Set(), Beard: new Set() };
   TEMPLATE.traverse((o) => { const m = o.isMesh && o.name.match(/^(Hair|Hat|Beard)_([a-z0-9]+)/); if (m) ids[m[1]].add(m[2]); });
   registerParts(ids);
+  // echelle unique : la figurine assemblee (vraies proportions du kit, 1:1) est reduite d'un seul facteur
+  // pour faire FIG_HEIGHT de haut dans la ville, de la plante des pieds au sommet du crane (sans cheveux)
+  TEMPLATE.updateMatrixWorld(true);
+  const head = new THREE.Box3(), body = new THREE.Box3();
+  TEMPLATE.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.name === 'Head') head.expandByObject(o);
+    if (/^(Head|Torso|Leg[LR.])/.test(o.name)) body.expandByObject(o);
+  });
+  if (!head.isEmpty()) FIG_SCALE = FIG_HEIGHT / (head.max.y - body.min.y);
   return gltf;
 }
 
@@ -25,7 +35,8 @@ export const TOON = (() => {
 })();
 
 const CATEGORY = { Skin: 'skin', Head: 'head', Hair: 'hair', Shirt: 'shirt', Torso: 'torso', Pants: 'pants', Shoes: 'shoes', Hat: 'hat', Skirt: 'skirt', Ink: 'ink' };
-export const FIG_SCALE = 1.4; // taille de la figurine dans la ville
+const FIG_HEIGHT = 1.18;   // hauteur de la figurine dans la ville (unites du monde)
+export let FIG_SCALE = 1.3; // recalcule au chargement du modele
 const ONCE = new Set(['Wave', 'Jump']);
 
 export class Figure {
