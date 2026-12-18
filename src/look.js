@@ -21,6 +21,17 @@ export const PATTERNS = [['uni', 'Uni'], ['rayures', 'Rayures'], ['boutons', 'Bo
   ['veste', 'Veste'], ['salopette', 'Salopette'], ['etoile', 'Etoile'], ['ceinture', 'Ceinture']];
 export const LEGWEAR = [['pantalon', 'Pantalon'], ['jupe', 'Jupe']];
 
+// ajoute au catalogue les pieces trouvees dans le GLB (ex. coiffures importees depuis des STL)
+const LISTS = { Hair: HAIRS, Hat: HATS, Beard: BEARDS };
+export function registerParts(ids) {
+  for (const [kind, set] of Object.entries(ids)) {
+    const list = LISTS[kind];
+    for (const id of set) {
+      if (!list.some((o) => o[0] === id)) list.push([id, id.charAt(0).toUpperCase() + id.slice(1)]);
+    }
+  }
+}
+
 const FIRST = ['Lou', 'Max', 'Nina', 'Tom', 'Zoe', 'Leo', 'Ines', 'Hugo', 'Mila', 'Noe', 'Lina', 'Sacha', 'Jade', 'Enzo',
   'Rose', 'Gaby', 'Eli', 'Yuna', 'Malo', 'Lea', 'Ziggy', 'Paco', 'Olga', 'Bibi', 'Kiko', 'Tito', 'Momo', 'Lili'];
 
@@ -106,18 +117,6 @@ export function drawFace(canvas, look) {
   }
   if (look.eyes === 'lunettes') { c.lineWidth = 3.5 * PX; c.beginPath(); c.moveTo(fx(-0.017), eyeY); c.lineTo(fx(0.017), eyeY); c.stroke(); }
 
-  // barbe sous la bouche
-  const hc = look.hairColor;
-  if (look.beard === 'barbe') {
-    c.fillStyle = hc;
-    c.beginPath();
-    c.moveTo(fx(-0.085), fy(0.835)); c.lineTo(fx(-0.06), fy(0.80));
-    c.quadraticCurveTo(fx(0), fy(0.81), fx(0.06), fy(0.80));
-    c.lineTo(fx(0.085), fy(0.835)); c.lineTo(fx(0.09), FH); c.lineTo(fx(-0.09), FH); c.closePath(); c.fill();
-    c.fillStyle = look.skin; dot(fx(0), mouthY + 2 * PX, 22 * PX, 10 * PX);
-  } else if (look.beard === 'bouc') {
-    c.fillStyle = hc; c.beginPath(); c.ellipse(fx(0), fy(0.765), 18 * PX, 14 * PX, 0, 0, Math.PI * 2); c.fill();
-  }
   c.fillStyle = ink; c.strokeStyle = ink;
   const mx = fx(0);
   c.lineWidth = 6 * PX;
@@ -129,10 +128,6 @@ export function drawFace(canvas, look) {
     case 'o': dot(mx, mouthY, 7 * PX, 9 * PX); break;
     case 'moue': c.beginPath(); c.arc(mx, mouthY + 14 * PX, 14 * PX, Math.PI * 1.2, Math.PI * 1.8); c.stroke(); break;
     default: c.beginPath(); c.arc(mx, mouthY - 12 * PX, 17 * PX, Math.PI * 0.2, Math.PI * 0.8); c.stroke();
-  }
-  if (look.beard === 'moustache' || look.beard === 'barbe') {
-    c.fillStyle = hc;
-    for (const s of [-1, 1]) { c.beginPath(); c.ellipse(mx + s * 13 * PX, mouthY - 14 * PX, 15 * PX, 7 * PX, s * -0.25, 0, Math.PI * 2); c.fill(); }
   }
   return canvas;
 }

@@ -8,6 +8,7 @@ hair = argv[1] if len(argv) > 1 else "court"
 hat = argv[2] if len(argv) > 2 else "none"
 action = argv[3] if len(argv) > 3 else ""
 frame = int(argv[4]) if len(argv) > 4 else 0
+beard = argv[5] if len(argv) > 5 else "none"
 os.makedirs(out, exist_ok=True)
 
 for ob in bpy.data.objects:
@@ -15,7 +16,8 @@ for ob in bpy.data.objects:
         continue
     n = ob.name
     hide = (n.startswith("Hair_") and not (n == f"Hair_{hair}" or n.startswith(f"Hair_{hair}_"))) or \
-           (n.startswith("Hat_") and not (n == f"Hat_{hat}" or n.startswith(f"Hat_{hat}_"))) or n == "Skirt"
+           (n.startswith("Hat_") and not (n == f"Hat_{hat}" or n.startswith(f"Hat_{hat}_"))) or n == "Skirt" or \
+           (n.startswith("Beard_") and n != f"Beard_{beard}")
     ob.hide_render = hide
 
 rig = bpy.data.objects["Rig"]
@@ -46,5 +48,5 @@ for name, ang in (("front", 0), ("34", 35), ("side", 90), ("back", 180)):
     a = math.radians(ang)
     cam.location = target + Vector((math.sin(a) * 3, -math.cos(a) * 3, 0.5))
     cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
-    sc.render.filepath = os.path.join(out, f"{hair}_{hat}_{action or 'rest'}{frame}_{name}.png")
+    sc.render.filepath = os.path.join(out, f"{hair}_{hat}_{action or 'rest'}{frame}{'' if beard == 'none' else beard}_{name}.png")
     bpy.ops.render.render(write_still=True)

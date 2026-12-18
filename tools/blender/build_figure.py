@@ -13,7 +13,7 @@ Contenu du GLB :
 
 Axes Blender : Z haut, face vers -Y. (glTF : Y haut, face vers +Z.) Hauteur totale ~1.0.
 """
-import bpy, bmesh, math, sys
+import bpy, bmesh, math, sys, os, glob, json, re
 from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -105,10 +105,11 @@ def lathe(profile_fn, segs=40, a0=-math.pi):
 def revolve_section(section, a0, a1, segs, cx=0, cy=0, cz=0):
     """Balaye une section fermee [(r, z)...] entre les angles a0..a1 (ouvert, avec bouchons)."""
     verts, faces = [], []
-    n = len(section)
+    sec_fn = section if callable(section) else (lambda a: section)
+    n = len(sec_fn(a0))
     for i in range(segs + 1):
         a = a0 + (a1 - a0) * i / segs
-        for r, z in section:
+        for r, z in sec_fn(a):
             verts.append((cx + r * math.sin(a), cy - r * math.cos(a), cz + z))
     for i in range(segs):
         for k in range(n):
@@ -312,6 +313,83 @@ part("Hat_casque", lathe(lambda a: [(0, 1.035), (0.08, 1.025), (0.125, 0.98), (0
 part("Hat_bonnet", lathe(lambda a: [(0, 1.04), (0.07, 1.035), (0.115, 1.0), (0.13, 0.94), (0.132, 0.905), (0.126, 0.9),
                                     (0, 0.91)], 40), "Hat", "head")
 part("Hat_bonnet_pompon", sphere(0.035, (0, 0, 1.055)), "Hat", "head")
+
+# ----------------------------------------------------------------------------- barbes 3D (couleur des cheveux)
+def beard_sec(a):
+    d = abs(a)
+    top = 0.778 + 0.062 * smoothstep(0.35, 1.3, d)
+    bot = 0.722 - 0.022 * (1 - smoothstep(0.0, 0.9, d))
+    return [(0.101, top), (0.111, top + 0.003), (0.121, (top + bot) / 2 + 0.01), (0.121, bot + 0.014),
+            (0.11, bot), (0.098, bot + 0.012)]
+part("Beard_barbe", revolve_section(beard_sec, -1.62, 1.62, 40), "Hair", "head")
+part("Beard_moustache", revolve_section(lambda a: [
+    (z_r[0], z_r[1] - 0.012 * smoothstep(0.18, 0.46, abs(a))) for z_r in
+    [(0.103, 0.797), (0.112, 0.796), (0.118, 0.803), (0.114, 0.812), (0.104, 0.813)]], -0.5, 0.5, 16), "Hair", "head")
+part("Beard_bouc", revolve_section(lambda a: [
+    (0.101, 0.778), (0.113, 0.777), (0.12, 0.752 - 0.01 * (1 - smoothstep(0, 0.3, abs(a)))),
+    (0.112, 0.722 - 0.012 * (1 - smoothstep(0, 0.3, abs(a)))), (0.099, 0.73)], -0.38, 0.38, 14), "Hair", "head")
+
+# ----------------------------------------------------------------------------- pieces externes (STL telecharges)
+# Deposer les fichiers dans assets/source/hair|hat|beard/<id>.stl ; reglages optionnels dans assets/source/parts.json :
+#   { "hair/boucles.stl": { "rot": [0, 0, 90], "scale": 1.0, "dx": 0, "dy": 0, "dz": 0, "label": "Boucles" } }
+SRC = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "source"))
+CFG = json.load(open(os.path.join(SRC, "parts.json"))) if os.path.exists(os.path.join(SRC, "parts.json")) else {}
+FIT = {  # largeur visee (X), position : z du haut ou du bas, y de l'avant
+    "hair": dict(width=0.258, top=0.99, mat="Hair", prefix="Hair"),
+    "hat": dict(width=0.28, bottom=0.915, mat="Hat", prefix="Hat"),
+    "beard": dict(width=0.215, top=0.83, mat="Hair", prefix="Beard", front=-0.124),
+}
+def import_external():
+    for kind, fit in FIT.items():
+        for path in sorted(glob.glob(os.path.join(SRC, kind, "*.stl")) + glob.glob(os.path.join(SRC, kind, "*.obj"))):
+            rel = f"{kind}/{os.path.basename(path)}"
+            c = CFG.get(rel, {})
+            pid = re.sub(r"[^a-z0-9]", "", os.path.splitext(os.path.basename(path))[0].lower()) or "x"
+            before = set(bpy.data.objects)
+            if path.endswith(".stl"):
+                bpy.ops.wm.stl_import(filepath=path)
+            else:
+                bpy.ops.wm.obj_import(filepath=path)
+            new = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
+            if not new:
+                print("IMPORT FAILED", path); continue
+            ob = new[0]
+            for extra in new[1:]:
+                bpy.data.objects.remove(extra, do_unlink=True)
+            me = ob.data
+            rx, ry, rz = (math.radians(v) for v in c.get("rot", [0, 0, 0]))
+            me.transform(ob.matrix_world @ Matrix.Rotation(rx, 4, "X") @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Rotation(rz, 4, "Z"))
+            ob.matrix_world = Matrix.Identity(4)
+            xs = [v.co.x for v in me.vertices]; ys = [v.co.y for v in me.vertices]; zs = [v.co.z for v in me.vertices]
+            k = fit["width"] / max(1e-6, max(xs) - min(xs)) * c.get("scale", 1.0)
+            cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+            for v in me.vertices:
+                v.co = Vector(((v.co.x - cx) * k, (v.co.y - cy) * k, v.co.z * k))
+            zs = [v.co.z for v in me.vertices]; ys = [v.co.y for v in me.vertices]
+            dz = (fit["top"] - max(zs)) if "top" in fit else (fit["bottom"] - min(zs))
+            dy = (fit["front"] - min(ys)) if "front" in fit else 0.0
+            for v in me.vertices:
+                v.co += Vector((c.get("dx", 0), dy + c.get("dy", 0), dz + c.get("dz", 0)))
+            # allegement : les fichiers d'impression sont tres lourds
+            tris = sum(len(p.vertices) - 2 for p in me.polygons)
+            if tris > 3000:
+                bm = bmesh.new(); bm.from_mesh(me)
+                bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0004)
+                bm.to_mesh(me); bm.free()
+                mod = ob.modifiers.new("dec", "DECIMATE"); mod.ratio = 3000 / tris
+                dg = bpy.context.evaluated_depsgraph_get()
+                new_me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+                ob.modifiers.clear(); ob.data = new_me; me = new_me
+            me.shade_smooth()
+            try:
+                me.set_sharp_from_angle(angle=math.radians(40))
+            except Exception:
+                pass
+            me.materials.clear(); me.materials.append(MATS[fit["mat"]])
+            ob.name = me.name = f"{fit['prefix']}_{pid}"
+            PARTS.append((ob, "head"))
+            print("IMPORTED", path, "->", ob.name, "tris", sum(len(p.vertices) - 2 for p in me.polygons))
+import_external()
 
 # ----------------------------------------------------------------------------- squelette
 arm_data = bpy.data.armatures.new("Rig")

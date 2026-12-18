@@ -1,7 +1,7 @@
 // Une figurine : clone du modele Blender (assets/figure.glb) + apparence + animations.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { drawFace, drawTorso } from './look.js';
+import { drawFace, drawTorso, registerParts } from './look.js';
 
 let TEMPLATE = null;
 let CLIPS = [];
@@ -10,6 +10,10 @@ export async function loadFigureAsset(url) {
   const gltf = await new GLTFLoader().loadAsync(url);
   TEMPLATE = gltf.scene;
   CLIPS = gltf.animations;
+  // les pieces presentes dans le GLB (y compris importees depuis des STL) apparaissent dans le createur
+  const ids = { Hair: new Set(), Hat: new Set(), Beard: new Set() };
+  TEMPLATE.traverse((o) => { const m = o.isMesh && o.name.match(/^(Hair|Hat|Beard)_([a-z0-9]+)/); if (m) ids[m[1]].add(m[2]); });
+  registerParts(ids);
   return gltf;
 }
 
@@ -42,13 +46,14 @@ export class Figure {
       skin: toon(), head: toon({ map: this.faceTex }), hair: toon(), shirt: toon(), torso: toon({ map: this.torsoTex }),
       pants: toon(), shoes: toon(), hat: toon(), skirt: toon(),
     };
-    this.hairs = {}; this.hats = {};
+    this.hairs = {}; this.hats = {}; this.beards = {};
+    const groups = { Hair: this.hairs, Hat: this.hats, Beard: this.beards };
     this.model.traverse((o) => {
       if (!o.isMesh) return;
       o.castShadow = true; o.receiveShadow = false; // pas d'auto-ombre : la rampe toon suffit
       o.material = this.mats[CATEGORY[o.material.name] || 'skin'];
-      const m = o.name.match(/^(Hair|Hat)_([a-z]+)/);
-      if (m) (m[1] === 'Hair' ? this.hairs : this.hats)[m[2]] = [...((m[1] === 'Hair' ? this.hairs : this.hats)[m[2]] || []), o];
+      const m = o.name.match(/^(Hair|Hat|Beard)_([a-z0-9]+)/);
+      if (m) (groups[m[1]][m[2]] ||= []).push(o);
       if (o.name === 'Skirt') this.skirt = o;
       o.userData.figure = this;
     });
@@ -88,6 +93,7 @@ export class Figure {
     drawTorso(this.torsoCanvas, L); this.torsoTex.needsUpdate = true;
     for (const [id, list] of Object.entries(this.hairs)) for (const o of list) o.visible = id === L.hair;
     for (const [id, list] of Object.entries(this.hats)) for (const o of list) o.visible = id === L.hat;
+    for (const [id, list] of Object.entries(this.beards)) for (const o of list) o.visible = id === L.beard;
     if (this.skirt) this.skirt.visible = L.legwear === 'jupe';
   }
 
