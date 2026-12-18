@@ -5,7 +5,9 @@ Jeu de figurines jouet en vue isométrique, rendu pixel art. Tourne dans le navi
 **Jouer :** https://erwannn007.github.io/OLIBIMTICY-76987/
 
 ## V1
-- Figurine originale modélisée en code dans Blender (`tools/blender/build_figure.py`) : tête, cou, col, torse, hanches, jambes, chaussures, bras, poignets, mains en C.
+- Corps de toutes les figurines : *Easy Articulated Playmobil 2.0* (MadSoul3D, CC BY-NC-SA). Les STL d'impression sont réorientés, assemblés et calés sur le squelette par `tools/blender/easy_body.py`. Les articulations sont mesurées directement sur la géométrie.
+- 4 vraies coiffures (STL) + 8 coiffures, 5 chapeaux et 3 barbes modélisés en code. Option « Bottes ». Voir [CREDITS.md](CREDITS.md).
+- Créateur plein écran : studio avec fond dégradé, podium, onglets, vignettes 3D et couleur libre.
 - Squelette : `root > hips > spine > head / arm.L > hand.L / arm.R > hand.R`, `hips > leg.L / leg.R`. Les pièces sont rigides, comme un vrai jouet.
 - Animations : Idle, Walk, Run, Wave, Jump, Sit.
 - 8 coiffures, 5 chapeaux, jupe, 6 yeux, 5 bouches, 3 barbes, 8 motifs de haut, 6 peaux, couleurs libres. Le visage et le motif du haut sont dessinés en canvas, ce qui donne une infinité de combinaisons.
@@ -22,6 +24,9 @@ Jeu de figurines jouet en vue isométrique, rendu pixel art. Tourne dans le navi
 | Changer de figurine | Tab ou clic dessus | Y | toucher la figurine |
 | Nouvelle · Modifier · Hasard | C · M · N | Start · R3 · Select | boutons du haut |
 | Filtre pixel | P | L3 | Pixel |
+
+## Ajouter des pièces
+Dépose des STL dans `assets/source/hair|hat|beard/` (voir `assets/source/LISEZMOI.md`), puis lance `bash tools/rebuild.sh`.
 
 ## Modifier la figurine (Blender 5.x)
 ```bash

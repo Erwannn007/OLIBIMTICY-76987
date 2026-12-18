@@ -361,12 +361,30 @@ def import_external():
             me.transform(ob.matrix_world @ Matrix.Rotation(rx, 4, "X") @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Rotation(rz, 4, "Z"))
             ob.matrix_world = Matrix.Identity(4)
             xs = [v.co.x for v in me.vertices]; ys = [v.co.y for v in me.vertices]; zs = [v.co.z for v in me.vertices]
-            k = fit["width"] / max(1e-6, max(xs) - min(xs)) * c.get("scale", 1.0)
+            real = c.get("real", False)
+            k = (EASY_K if real else fit["width"] / max(1e-6, max(xs) - min(xs))) * c.get("scale", 1.0)
             cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
             for v in me.vertices:
                 v.co = Vector(((v.co.x - cx) * k, (v.co.y - cy) * k, v.co.z * k))
             zs = [v.co.z for v in me.vertices]; ys = [v.co.y for v in me.vertices]
-            dz = (fit["top"] - max(zs)) if "top" in fit else (fit["bottom"] - min(zs))
+            if real:   # le plafond interieur de la piece repose sur le haut de la tete reelle
+                from mathutils.bvhtree import BVHTree
+                bm_ = bmesh.new(); bm_.from_mesh(me)
+                bvh = BVHTree.FromBMesh(bm_); bm_.free()
+                cxy = Vector((sum(v.co.x for v in me.vertices) / len(me.vertices), sum(v.co.y for v in me.vertices) / len(me.vertices)))
+                ceil = []
+                rr = 6.0 * EASY_K   # le rebord du haut de la tete est a 6 mm de l'axe
+                for ox, oy in ((rr, 0), (-rr, 0), (0, rr), (0, -rr)):
+                    o = Vector((cxy.x + ox, cxy.y + oy, max(zs) + 0.01)); hits = []
+                    while True:
+                        loc, n, i, d = bvh.ray_cast(o, Vector((0, 0, -1)))
+                        if loc is None: break
+                        hits.append(loc.z); o = loc - Vector((0, 0, 1e-4))
+                    if len(hits) >= 2: ceil.append(hits[1])
+                inner = sorted(ceil)[len(ceil) // 2] if ceil else max(zs) - 0.02
+                dz = HEAD_TOP_REAL + c.get("gap_mm", 0.0) * EASY_K - inner
+            else:
+                dz = (fit["top"] - max(zs)) if "top" in fit else (fit["bottom"] - min(zs))
             dy = (fit["front"] - min(ys)) if "front" in fit else 0.0
             for v in me.vertices:
                 v.co += Vector((c.get("dx", 0), dy + c.get("dy", 0), dz + c.get("dz", 0)))
@@ -389,6 +407,21 @@ def import_external():
             ob.name = me.name = f"{fit['prefix']}_{pid}"
             PARTS.append((ob, "head"))
             print("IMPORTED", path, "->", ob.name, "tris", sum(len(p.vertices) - 2 for p in me.polygons))
+# ----------------------------------------------------------------------------- corps Easy Articulated (STL reels)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import easy_body
+EASY_K, HEAD_TOP_REAL = easy_body.K, easy_body.HEAD_TOP
+JOINTS = {}
+EASY_DIR = os.path.join(SRC, "body")
+if os.path.exists(os.path.join(EASY_DIR, "Body_V2.stl")):
+    PROC = {"Head", "Neck", "Collar", "Torso", "Hips", "Leg.L", "Leg.R", "Shoe.L", "Shoe.R", "Arm.L", "Arm.R",
+            "Wrist.L", "Wrist.R", "Hand.L", "Hand.R"}
+    for ob, b in [p for p in PARTS if p[0].name in PROC]:
+        PARTS.remove((ob, b))
+        bpy.data.objects.remove(ob, do_unlink=True)
+    JOINTS = easy_body.build(EASY_DIR, MATS, cyl_uv, PARTS, col)
+    print("EASY JOINTS", JOINTS)
+
 import_external()
 
 # ----------------------------------------------------------------------------- squelette
@@ -406,14 +439,27 @@ def bone(name, head, length=0.06, parent=None):
     if parent:
         b.parent = eb[parent]
     return b
-bone("root", (0, 0, 0), 0.1)
-bone("hips", (0, 0, HIP_Z), 0.05, "root")
-bone("spine", (0, 0, 0.44), 0.2, "hips")
-bone("head", (0, 0, 0.705), 0.2, "spine")
-for side, s in (("L", 1), ("R", -1)):
-    bone(f"arm.{side}", (s * ARM_X, 0, SHOULDER_Z), 0.06, "spine")
-    bone(f"hand.{side}", (s * (ARM_X + 0.012), 0, 0.445), 0.04, f"arm.{side}")
-    bone(f"leg.{side}", (s * LEG_X, 0.005, HIP_Z), 0.05, "hips")
+if JOINTS:   # articulations mesurees sur le corps Easy
+    lp = JOINTS["legs"]["L"]
+    hip_z = lp[2]
+    bone("root", (0, 0, 0), 0.1)
+    bone("hips", (0, lp[1], hip_z), 0.05, "root")
+    bone("spine", JOINTS["spine"], 0.2, "hips")
+    bone("head", JOINTS["head"], 0.2, "spine")
+    ax, ay, az = JOINTS["arm"]; hx, hy, hz = JOINTS["hand"]
+    for side, s in (("L", 1), ("R", -1)):
+        bone(f"arm.{side}", (s * ax, ay, az), 0.06, "spine")
+        bone(f"hand.{side}", (s * hx, hy, hz), 0.04, f"arm.{side}")
+        bone(f"leg.{side}", JOINTS["legs"][side], 0.05, "hips")
+else:
+    bone("root", (0, 0, 0), 0.1)
+    bone("hips", (0, 0, HIP_Z), 0.05, "root")
+    bone("spine", (0, 0, 0.44), 0.2, "hips")
+    bone("head", (0, 0, 0.705), 0.2, "spine")
+    for side, s in (("L", 1), ("R", -1)):
+        bone(f"arm.{side}", (s * ARM_X, 0, SHOULDER_Z), 0.06, "spine")
+        bone(f"hand.{side}", (s * (ARM_X + 0.012), 0, 0.445), 0.04, f"arm.{side}")
+        bone(f"leg.{side}", (s * LEG_X, 0.005, HIP_Z), 0.05, "hips")
 bpy.ops.object.mode_set(mode="OBJECT")
 
 bpy.context.view_layer.update()

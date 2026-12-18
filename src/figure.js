@@ -48,7 +48,9 @@ export class Figure {
     };
     this.hairs = {}; this.hats = {}; this.beards = {};
     const groups = { Hair: this.hairs, Hat: this.hats, Beard: this.beards };
+    this.legs = []; this.boots = [];
     this.model.traverse((o) => {
+      if (/^LegBoots/.test(o.name)) this.boots.push(o); else if (/^Leg[LR]/.test(o.name)) this.legs.push(o);
       if (!o.isMesh) return;
       o.castShadow = true; o.receiveShadow = false; // pas d'auto-ombre : la rampe toon suffit
       o.material = this.mats[CATEGORY[o.material.name] || 'skin'];
@@ -95,6 +97,9 @@ export class Figure {
     for (const [id, list] of Object.entries(this.hats)) for (const o of list) o.visible = id === L.hat;
     for (const [id, list] of Object.entries(this.beards)) for (const o of list) o.visible = id === L.beard;
     if (this.skirt) this.skirt.visible = L.legwear === 'jupe';
+    const boots = L.legwear === 'bottes' && this.boots.length;
+    for (const o of this.legs) o.visible = !boots;
+    for (const o of this.boots) o.visible = !!boots;
   }
 
   play(name, fade = 0.2, force = false) {

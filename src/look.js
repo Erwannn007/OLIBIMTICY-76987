@@ -19,16 +19,19 @@ export const MOUTHS = [['sourire', 'Sourire'], ['grand', 'Grand sourire'], ['neu
 export const BEARDS = [['none', 'Aucune'], ['moustache', 'Moustache'], ['barbe', 'Barbe'], ['bouc', 'Bouc']];
 export const PATTERNS = [['uni', 'Uni'], ['rayures', 'Rayures'], ['boutons', 'Boutons'], ['cravate', 'Cravate'],
   ['veste', 'Veste'], ['salopette', 'Salopette'], ['etoile', 'Etoile'], ['ceinture', 'Ceinture']];
-export const LEGWEAR = [['pantalon', 'Pantalon'], ['jupe', 'Jupe']];
+export const LEGWEAR = [['pantalon', 'Pantalon'], ['bottes', 'Bottes'], ['jupe', 'Jupe']];
 
 // ajoute au catalogue les pieces trouvees dans le GLB (ex. coiffures importees depuis des STL)
 const LISTS = { Hair: HAIRS, Hat: HATS, Beard: BEARDS };
+const BUILTIN_HAIRS = new Set(HAIRS.map((h) => h[0]));
+let REAL_HAIRS = [];
 export function registerParts(ids) {
   for (const [kind, set] of Object.entries(ids)) {
     const list = LISTS[kind];
-    for (const id of set) {
-      if (!list.some((o) => o[0] === id)) list.push([id, id.charAt(0).toUpperCase() + id.slice(1)]);
-    }
+    const fresh = [...set].filter((id) => !list.some((o) => o[0] === id)).map((id) => [id, id.charAt(0).toUpperCase() + id.slice(1)]);
+    // les vraies coiffures (STL) passent en tete de liste
+    if (kind === 'Hair') list.unshift(...fresh); else list.push(...fresh);
+    if (kind === 'Hair') REAL_HAIRS = HAIRS.map((h) => h[0]).filter((h) => !BUILTIN_HAIRS.has(h));
   }
 }
 
@@ -43,7 +46,7 @@ export function randomLook() {
   return {
     name: pick(FIRST),
     skin: pick(SKINS),
-    hair: long ? pick(['long', 'carre', 'queue', 'chignon']) : pick(['court', 'court', 'herisse', 'afro', 'meche', 'none']),
+    hair: pick(REAL_HAIRS.length && Math.random() < 0.7 ? REAL_HAIRS : long ? ['long', 'carre', 'queue', 'chignon'] : ['court', 'herisse', 'afro', 'meche', 'none']),
     hairColor: pick(HAIR_COLORS.slice(0, 8)) ,
     hat: Math.random() < 0.3 ? id(HATS.slice(1)) : 'none',
     hatColor: pick(CLOTH),
@@ -53,14 +56,14 @@ export function randomLook() {
     shirt: pick(CLOTH),
     pattern: Math.random() < 0.35 ? 'uni' : id(PATTERNS),
     shirt2: pick(CLOTH),
-    legwear: long && Math.random() < 0.35 ? 'jupe' : 'pantalon',
+    legwear: long && Math.random() < 0.35 ? 'jupe' : Math.random() < 0.25 ? 'bottes' : 'pantalon',
     pants: pick(CLOTH),
     shoes: pick(['#2b2b33', '#6b3c22', '#f2f2f2', '#8a5330', '#d8302b', '#1e3a7a']),
   };
 }
 
 export const DEFAULT_LOOK = {
-  name: 'Toi', skin: '#efb48e', hair: 'court', hairColor: '#3b1c0c', hat: 'none', hatColor: '#d8302b',
+  name: 'Toi', skin: '#efb48e', hair: 'classique', hairColor: '#3b1c0c', hat: 'none', hatColor: '#d8302b',
   eyes: 'points', mouth: 'sourire', beard: 'none', shirt: '#f2f2f2', pattern: 'uni', shirt2: '#2c63c9',
   legwear: 'pantalon', pants: '#f2f2f2', shoes: '#f2f2f2',
 };
@@ -87,7 +90,7 @@ export function drawFace(canvas, look) {
   c.fillStyle = look.skin;
   c.fillRect(0, 0, FW, FH);
   const ink = '#3a2214';
-  const eyeY = fy(0.842), eyeDX = 0.034, mouthY = fy(0.79);
+  const eyeY = fy(0.832), eyeDX = 0.033, mouthY = fy(0.787);
   c.fillStyle = ink; c.strokeStyle = ink; c.lineCap = 'round';
   const dot = (x, y, rx, ry) => { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill(); };
   for (const s of [-1, 1]) {

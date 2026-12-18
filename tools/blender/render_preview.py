@@ -16,7 +16,7 @@ for ob in bpy.data.objects:
         continue
     n = ob.name
     hide = (n.startswith("Hair_") and not (n == f"Hair_{hair}" or n.startswith(f"Hair_{hair}_"))) or \
-           (n.startswith("Hat_") and not (n == f"Hat_{hat}" or n.startswith(f"Hat_{hat}_"))) or n == "Skirt" or \
+           (n.startswith("Hat_") and not (n == f"Hat_{hat}" or n.startswith(f"Hat_{hat}_"))) or n == "Skirt" or n.startswith("LegBoots") or \
            (n.startswith("Beard_") and n != f"Beard_{beard}")
     ob.hide_render = hide
 
