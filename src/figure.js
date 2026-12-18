@@ -25,7 +25,7 @@ export const TOON = (() => {
 })();
 
 const CATEGORY = { Skin: 'skin', Head: 'head', Hair: 'hair', Shirt: 'shirt', Torso: 'torso', Pants: 'pants', Shoes: 'shoes', Hat: 'hat', Skirt: 'skirt', Ink: 'ink' };
-export const FIG_SCALE = 1.45; // taille de la figurine dans la ville
+export const FIG_SCALE = 1.4; // taille de la figurine dans la ville
 const ONCE = new Set(['Wave', 'Jump']);
 
 export class Figure {

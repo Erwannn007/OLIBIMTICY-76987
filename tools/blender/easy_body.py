@@ -15,7 +15,7 @@ HEAD_TOP = 0.94           # haut de la tete (aligne sur les coiffures/chapeaux d
 ARM_TILT = 9.0            # degres : ramene le bras le long du torse
 ARM_GAP = 0.25            # mm : jeu entre la face interieure du bras et le flanc du torse
 WRIST_IN = 5.5            # mm : longueur du pion de la main enfoncee dans la manche
-PIN_ABOVE_HEM = 3.0       # mm : le bas des pions de hanche se cache au-dessus de l'ourlet (le torse est creux)
+PIN_ABOVE_HEM = 0.5       # mm : le bas des pions de hanche se cache au-dessus de l'ourlet (le torse est creux)
 BUDGET = {"Body_V2": 2400, "Legs_V2": 1800, "Legs_with_Boots": 2600, "Arm_V2": 900, "Hand_V2": 700, "Head_V2": 99999}
 
 
