@@ -55,6 +55,60 @@ export const ARM_DEFAULTS = {
 const ARM_KEY = 'olibimticy.arms';
 export const ARM_TUNE = { ...ARM_DEFAULTS, ...JSON.parse(localStorage.getItem(ARM_KEY) || '{}') };
 const ALL = new Set();
+
+// ----------------------------------------------------------------------------- reglage des coiffures (#hair)
+// Une entree par piece ("Hair_court", "Hat_cowboy", "Beard_barbe"...). Pivot = centre de la tete.
+// Distances en milliemes, angles en degres, tailles en %, epaisseur = gonflement en milliemes.
+export const PART_ZERO = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, size: 100, w: 100, h: 100, d: 100, thick: 0 };
+// reglage valide le 2026-12-18 avec l'outil #hair (ligne CHEVEUX collee telle quelle).
+// KIND_DEFAULTS = valeur de depart d'une nouvelle piece de cette famille ; PART_DEFAULTS = reglage piece par piece.
+const KIND_DEFAULTS = { Hair: { y: 21 } };
+export const PART_DEFAULTS = {"Hair_afro":{"y":21},"Hair_carre":{"y":21},"Hair_chignon":{"y":21},"Hair_classique":{"y":21},"Hair_court":{"y":20},"Hair_frange":{"y":20},"Hair_herisse":{"y":20},"Hair_lisse":{"y":20},"Hair_long":{"y":21},"Hair_meche":{"y":21},"Hair_perruque":{"y":21},"Hair_queue":{"y":21},"Hat_bonnet":{"y":10,"z":11,"rx":7},"Hat_cowboy":{"y":-40,"z":-14,"rx":-1.5,"rz":-0.5,"size":107},"Hat_haut":{"y":-57,"z":16,"rx":5,"size":118},"Beard_barbe":{"y":32,"thick":-8.5},"Beard_bouc":{"y":25,"z":-12},"Beard_moustache":{"y":25}};
+export const partDefault = (key) => ({ ...PART_ZERO, ...KIND_DEFAULTS[key.split('_')[0]], ...PART_DEFAULTS[key] });
+const PART_KEY = 'olibimticy.parts';
+export const PART_TUNE = JSON.parse(localStorage.getItem(PART_KEY) || 'null') || {};
+export const partTune = (key) => ({ ...partDefault(key), ...PART_TUNE[key] });
+export function setPartTune(key, values) {
+  if (values === null) delete PART_TUNE[key];
+  else PART_TUNE[key] = { ...partTune(key), ...values };
+  localStorage.setItem(PART_KEY, JSON.stringify(PART_TUNE));
+  inflate(key);
+  for (const f of ALL) f.applyPartTune(key);
+}
+export function resetAllParts() {
+  for (const k of Object.keys(PART_TUNE)) delete PART_TUNE[k];
+  localStorage.setItem(PART_KEY, JSON.stringify(PART_TUNE));
+  for (const k of Object.keys(PART_MESHES)) inflate(k);
+  for (const f of ALL) f.applyPartTune();
+}
+// epaisseur : les geometries sont partagees par toutes les figurines, on deplace les sommets le long
+// d'une normale lissee (moyenne par position, pour ne pas ouvrir de fentes aux aretes vives)
+const PART_MESHES = {};   // cle -> geometries du modele
+const INFLATE = new WeakMap();
+function inflate(key) {
+  const amt = partTune(key).thick * 0.001;
+  for (const geo of PART_MESHES[key] || []) {
+    let st = INFLATE.get(geo);
+    if (!st) {
+      if (!amt) continue;
+      const pos = geo.attributes.position, nor = geo.attributes.normal, acc = new Map(), keys = [];
+      for (let i = 0; i < pos.count; i++) {
+        const k = `${pos.getX(i).toFixed(5)},${pos.getY(i).toFixed(5)},${pos.getZ(i).toFixed(5)}`;
+        keys.push(k);
+        const v = acc.get(k) || [0, 0, 0];
+        v[0] += nor.getX(i); v[1] += nor.getY(i); v[2] += nor.getZ(i); acc.set(k, v);
+      }
+      const dir = new Float32Array(pos.count * 3);
+      keys.forEach((k, i) => { const v = acc.get(k), l = Math.hypot(...v) || 1; dir.set([v[0] / l, v[1] / l, v[2] / l], i * 3); });
+      st = { orig: pos.array.slice(), dir };
+      INFLATE.set(geo, st);
+    }
+    const a = geo.attributes.position.array;
+    for (let i = 0; i < a.length; i++) a[i] = st.orig[i] + st.dir[i] * amt;
+    geo.attributes.position.needsUpdate = true;
+    geo.computeBoundingSphere(); geo.computeBoundingBox();
+  }
+}
 export function setArmTune(values) {
   Object.assign(ARM_TUNE, values);
   localStorage.setItem(ARM_KEY, JSON.stringify(ARM_TUNE));
@@ -107,6 +161,25 @@ export class Figure {
     }
     ALL.add(this);
     this.applyTune();
+
+    // pivots des coiffures / chapeaux / barbes : os de la tete > pivot (centre de la tete) > decale (-centre) > pieces
+    this.parts = {};
+    const headM = this.model.getObjectByName('Head');
+    if (headM) {
+      // centre de la tete, exprime dans le repere de l'os de la tete (la tete peut etre un groupe de plusieurs meshes)
+      this.root.updateMatrixWorld(true);
+      const c = headM.parent.worldToLocal(new THREE.Box3().setFromObject(headM).getCenter(new THREE.Vector3()));
+      for (const [kind, groups] of Object.entries({ Hair: this.hairs, Hat: this.hats, Beard: this.beards })) {
+        for (const [id, list] of Object.entries(groups)) {
+          const key = `${kind}_${id}`, piv = new THREE.Group(), off = new THREE.Group();
+          list[0].parent.add(piv); piv.add(off); off.position.copy(c).negate();
+          for (const o of list) off.add(o);
+          this.parts[key] = { piv, c };
+          if (!PART_MESHES[key]) { PART_MESHES[key] = list.map((o) => o.geometry); inflate(key); }
+          this.applyPartTune(key);
+        }
+      }
+    }
 
     this.mixer = new THREE.AnimationMixer(this.model);
     this.actions = {};
@@ -166,6 +239,17 @@ export class Figure {
       t.hG.rotation.set(-r(T.handSwing), s * r(T.handTwist), s * r(T.handTilt));
       t.handM.scale.setScalar(hs);
       t.handM.position.copy(t.handPos).multiplyScalar(hs);
+    }
+  }
+
+  applyPartTune(only) {
+    const r = THREE.MathUtils.degToRad, k = 0.001;
+    for (const [key, p] of Object.entries(this.parts)) {
+      if (only && key !== only) continue;
+      const T = partTune(key), s = T.size / 100;
+      p.piv.position.set(p.c.x + T.x * k, p.c.y + T.y * k, p.c.z + T.z * k);
+      p.piv.rotation.set(-r(T.rx), r(T.ry), r(T.rz));
+      p.piv.scale.set(s * T.w / 100, s * T.h / 100, s * T.d / 100);
     }
   }
 

@@ -35,6 +35,11 @@ blender -b /tmp/figure.blend --python tools/blender/render_preview.py -- /tmp/pr
 ```
 Pour ajouter une coiffure ou un chapeau, crée un objet `Hair_<id>` ou `Hat_<id>` dans le script, puis ajoute `<id>` dans `src/look.js`.
 
+## Réglages à la main (bras, coiffures, chapeaux, barbes)
+- `#arms` : curseurs pour les bras et les mains. « Copier les valeurs » donne une ligne `BRAS {...}` à reporter dans `ARM_DEFAULTS` (`src/figure.js`).
+- `#hair` : curseurs par pièce (position, rotation, taille, largeur, hauteur, profondeur, épaisseur). « Copier toutes les valeurs » donne une ligne `CHEVEUX {...}` à reporter dans `PART_DEFAULTS` (`src/figure.js`). `KIND_DEFAULTS` donne la valeur de départ d'une nouvelle pièce d'une famille.
+- Après chaque nouvelle pièce : la régler avec `#hair`, coller la ligne, puis mettre en ligne.
+
 ## Dev local
 `python3 -m http.server 8642` puis ouvre http://127.0.0.1:8642/ (`#creator-still-nopix-close` ouvre le créateur en gros plan, sans filtre).
 Pense à changer `VERSION` dans `sw.js` à chaque mise en ligne.

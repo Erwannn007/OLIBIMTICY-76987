@@ -89,7 +89,7 @@ export class Studio {
     const k = Math.min(1, dt * 7);
     this.camY += (v.y - this.camY) * k;
     this.camD += (d - this.camD) * k;
-    this.camE += (v.elev - this.camE) * k;
+    this.camE += ((this.topView ? 1.25 : v.elev) - this.camE) * k;
     const c = this.camera;
     c.position.set(0, this.camY + Math.sin(this.camE) * this.camD, Math.cos(this.camE) * this.camD);
     c.lookAt(0, this.camY, 0);

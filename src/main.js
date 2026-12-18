@@ -448,6 +448,12 @@ function frame(t) {
     const { openArmTuner } = await import('./armtuner.js');
     openArmTuner({ studio, creator, toggleHD: () => { studioHD = !studioHD; resize(false); } });
   }
+  // outil de reglage des coiffures / chapeaux / barbes : #hair
+  if (location.hash.includes('hair')) {
+    if (!editing) openCreator('edit');
+    const { openHairTuner } = await import('./hairtuner.js');
+    openHairTuner({ studio, creator, toggleHD: () => { studioHD = !studioHD; resize(false); } });
+  }
   window.game = { figures, world, cam, openCreator, spawnRandom };
 })();
 
