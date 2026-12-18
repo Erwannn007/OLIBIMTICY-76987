@@ -192,3 +192,38 @@ body.editing #gestures { display: none; }
 #arm-tuner .at-keys button.on, #arm-tuner .at-bones button.on { background: var(--accent); }
 #arm-tuner .at-ktime { display: flex; align-items: center; gap: 4px; font-size: 12px; }
 #arm-tuner select.a-from { font: inherit; font-size: 12px; border: 3px solid var(--ink); }
+
+/* editeur unique (#edit) */
+#arm-tuner.ed { width: min(470px, 50vw); }
+#arm-tuner .ed-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#arm-tuner .ed-tabs { display: flex; gap: 6px; }
+#arm-tuner .ed-tabs button { padding: 6px 12px; }
+#arm-tuner .ed-tabs button.on { background: var(--ink); color: var(--paper); box-shadow: 3px 3px 0 var(--accent); }
+#arm-tuner .ed-tools select { font: inherit; font-size: 12px; border: 3px solid var(--ink); padding: 3px; }
+#arm-tuner details summary { cursor: pointer; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; opacity: .75; margin-bottom: 6px; }
+#arm-tuner .ed-body { display: flex; flex-direction: column; gap: 8px; }
+#arm-tuner .ed-body > div { display: flex; flex-direction: column; gap: 8px; }
+#arm-tuner .ed-pieces { gap: 6px !important; }
+#arm-tuner .ed-grp { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+#arm-tuner .ed-grp > span { font-size: 11px; text-transform: uppercase; opacity: .6; width: 100%; }
+#arm-tuner .ed-grp button { padding: 4px 7px; font-size: 12px; }
+#arm-tuner .ed-grp button.on, #arm-tuner .ed-bits.on { background: var(--accent); }
+#arm-tuner .ed-grp button.veiled { opacity: .45; }
+#arm-tuner .ed-grp button.gone { text-decoration: line-through; background: #ffd0c8; }
+#arm-tuner .ed-sliders, #arm-tuner .ed-bit-sliders { display: flex; flex-direction: column; gap: 4px; }
+#arm-tuner.ed label:not(.at-pick):not(.at-ktime):not(.at-check):not(.at-color) { grid-template-columns: 9em 1fr 4.2em; }
+#arm-tuner.ed input[type=number] { width: 100%; font: inherit; font-size: 12px; padding: 2px; }
+#arm-tuner .ed-sel-title, #arm-tuner .ed-bit-title { font-size: 12px; margin: 0; text-transform: none; letter-spacing: 0; opacity: .85; }
+#arm-tuner .at-keys button.sel { background: #ffe9a0; }
+#arm-tuner.ed .at-keys button { padding: 1px 1px; min-width: 14px; z-index: 1; }
+#arm-tuner.ed .at-keys button.on { z-index: 3; }
+#arm-tuner.ed .at-keys button.sel { z-index: 2; }
+#arm-tuner .ed-help { position: relative; }
+#arm-tuner .ed-help.flash::after {
+  content: attr(data-msg); position: absolute; inset: 0; background: var(--accent); opacity: 1; font-weight: 700; padding: 2px 4px;
+}
+#ed-box { position: fixed; display: none; border: 2px dashed #ffd84a; background: rgba(255, 216, 74, .12); pointer-events: none; z-index: 14; }
+#arm-tuner .ed-resets { align-items: center; font-size: 12px; }
+#arm-tuner .ed-resets button { padding: 4px 8px; font-size: 12px; }
+#arm-tuner .ed-resets label { display: flex; gap: 4px; align-items: center; }
+#arm-tuner .ed-resets select { font: inherit; font-size: 12px; border: 3px solid var(--ink); }

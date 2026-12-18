@@ -467,24 +467,13 @@ function frame(t) {
     if (location.hash.includes('body')) creator.setView('body');
     if (location.hash.includes('hd')) { studioHD = true; resize(false); }
   }
-  // outil de reglage des bras : #arms
-  if (location.hash.includes('arms')) {
+  // editeur (#edit ; #arms, #hair, #anim ouvrent directement l'onglet correspondant)
+  const ed = location.hash.match(/#(edit|arms|hair|anim)/);
+  if (ed) {
     if (!editing) openCreator('edit');
-    creator.setView('body');
-    const { openArmTuner } = await import('./armtuner.js');
-    openArmTuner({ studio, creator, toggleHD: () => { studioHD = !studioHD; resize(false); } });
-  }
-  // editeur d'animations : #anim
-  if (location.hash.includes('anim')) {
-    if (!editing) openCreator('edit');
-    const { openAnimTuner } = await import('./animtuner.js');
-    openAnimTuner({ studio, creator, toggleHD: () => { studioHD = !studioHD; resize(false); } });
-  }
-  // outil de reglage des coiffures / chapeaux / barbes : #hair
-  if (location.hash.includes('hair')) {
-    if (!editing) openCreator('edit');
-    const { openHairTuner } = await import('./hairtuner.js');
-    openHairTuner({ studio, creator, toggleHD: () => { studioHD = !studioHD; resize(false); } });
+    const { openEditor } = await import('./editor/editor.js');
+    openEditor({ studio, creator, start: { arms: 'arms', hair: 'pieces', anim: 'anim', edit: null }[ed[1]],
+      toggleHD: () => { studioHD = !studioHD; resize(false); } });
   }
   window.game = { figures, world, cam, openCreator, spawnRandom };
 })();

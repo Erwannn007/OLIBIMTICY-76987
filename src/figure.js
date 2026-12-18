@@ -59,62 +59,125 @@ export const ARM_DEFAULTS = {
   armX: -22, armY: -8, armTilt: 9.5,
   handX: -2, handY: -9, handZ: 4, handTilt: 2.5, handTwist: -180, handSize: 113,
 };
-const ARM_KEY = 'olibimticy.arms';
+const ARM_KEY = 'olibimticy.arms';  // = STORE_KEYS.arms
 export const ARM_TUNE = { ...ARM_DEFAULTS, ...JSON.parse(localStorage.getItem(ARM_KEY) || '{}') };
 const ALL = new Set();
 
-// ----------------------------------------------------------------------------- reglage des coiffures (#hair)
-// Une entree par piece ("Hair_court", "Hat_cowboy", "Beard_barbe"...). Pivot = centre de la tete.
-// Distances en milliemes, angles en degres, tailles en %, epaisseur = gonflement en milliemes.
-export const PART_ZERO = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, size: 100, w: 100, h: 100, d: 100, thick: 0 };
-// reglage valide le 2026-12-18 avec l'outil #hair (ligne CHEVEUX collee telle quelle).
+// ----------------------------------------------------------------------------- reglage des pieces (editeur #edit)
+// Une entree par piece : "Hair_court", "Hat_cowboy", "Beard_barbe", "Head", "Torso", "Hips", "LegL", "LegBootsR"...
+// Pivot = centre de la tete pour la tete et ce qu'on y pose, centre de la piece sinon.
+// Distances en milliemes, angles en degres, tailles en %, epaisseur = gonflement en milliemes, hide = retiree du jeu.
+export const PART_ZERO = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, size: 100, w: 100, h: 100, d: 100, thick: 0, hide: 0 };
+// reglage valide le 2026-12-18 (ligne CHEVEUX collee telle quelle).
 // KIND_DEFAULTS = valeur de depart d'une nouvelle piece de cette famille ; PART_DEFAULTS = reglage piece par piece.
 const KIND_DEFAULTS = { Hair: { y: 21 } };
 export const PART_DEFAULTS = {"Hair_afro":{"y":21},"Hair_carre":{"y":21},"Hair_chignon":{"y":21},"Hair_classique":{"y":21},"Hair_court":{"y":20},"Hair_frange":{"y":20},"Hair_herisse":{"y":20},"Hair_lisse":{"y":20},"Hair_long":{"y":21},"Hair_meche":{"y":21},"Hair_perruque":{"y":21},"Hair_queue":{"y":21},"Hat_bonnet":{"y":10,"z":11,"rx":7},"Hat_cowboy":{"y":-40,"z":-14,"rx":-1.5,"rz":-0.5,"size":107},"Hat_haut":{"y":-57,"z":16,"rx":5,"size":118},"Beard_barbe":{"y":32,"thick":-8.5},"Beard_bouc":{"y":25,"z":-12},"Beard_moustache":{"y":25}};
+// bouts de pieces modifies dans l'editeur (sommets choisis) : { "Torso/0": [operations] }
+// valide le 2026-12-18 : morceaux de la piece interieure du bassin supprimes (ils depassaient entre les jambes)
+export const EDIT_DEFAULTS = {"Hips/0":[{"v":[[31,7],[42,2],[49,2],[53,2],[60,2],[64,2],[88,61],[157,15],[176,2],[211,2],[219,6],[230,2],[245,1],[310,2],[313,8],[322,9],[338,5],[354,2],[370,2],[374,14],[389,7],[402,9],[417,13],[439,3],[448,17],[470,8],[486,1],[489,2],[493,2],[497,2],[519,5],[528,4],[578,2],[589,1],[593,2],[597,2],[652,12],[689,2],[705,5],[731,1],[790,4],[795,4],[810,1],[816,1],[819,1],[821,17],[847,1],[849,10],[860,1],[863,3],[868,4],[873,3]],"hide":1},{"v":[[104,11],[117,6],[125,18],[145,2],[151,6],[159,6],[172,6],[205,3],[211,5],[221,7],[232,4],[238,4],[251,5],[270,2],[282,2],[301,5],[310,2],[313,9],[324,2],[341,2],[353,1],[374,10],[389,2],[393,3],[398,4],[404,4],[409,13],[442,15],[478,1],[481,1],[484,2],[487,16],[512,9],[526,2],[530,2],[579,4],[584,13],[645,3],[649,2],[652,6],[660,1],[663,1],[717,2],[742,2],[756,3],[790,1],[792,2],[797,2],[801,2],[810,2],[813,4],[818,2],[825,9],[838,4],[847,1],[849,2],[854,5],[860,4],[872,5]],"hide":1},{"v":[[26,2],[31,13],[47,19],[88,16],[115,2],[123,2],[143,2],[149,2],[157,2],[165,7],[208,3],[216,5],[228,4],[236,2],[245,6],[256,2],[261,3],[267,1],[270,2],[276,2],[301,3],[322,2],[326,9],[338,3],[343,3],[354,2],[370,2],[384,4],[391,2],[396,2],[402,2],[408,1],[422,6],[430,12],[457,21],[479,2],[486,1],[503,9],[521,5],[528,2],[532,1],[573,15],[590,3],[597,2],[643,2],[648,1],[650,2],[658,2],[661,2],[664,3],[687,6],[697,4],[705,1],[708,2],[712,2],[719,2],[726,6],[736,6],[756,3],[791,1],[794,1],[796,1],[799,2],[803,2],[812,1],[817,1],[820,5],[834,2],[842,5],[848,1],[851,3],[859,1],[866,6]],"hide":1},{"v":[[26,2],[34,4],[40,2],[47,2],[51,4],[91,13],[115,2],[186,5],[219,2],[223,2],[230,2],[246,5],[268,2],[301,3],[422,8],[433,6],[457,10],[470,8],[480,1],[510,2],[528,2],[574,1],[577,11],[590,5],[597,2],[643,2],[648,1],[651,1],[658,2],[661,2],[664,3],[687,2],[697,2],[705,1],[731,1],[736,3],[791,1],[794,3],[799,2],[803,2],[819,1],[821,4],[826,2],[834,4],[869,3]],"hide":1},{"v":[[36,2],[47,2],[51,2],[91,13],[115,2],[178,2],[186,5],[216,5],[223,2],[228,4],[246,5],[268,2],[301,3],[312,1],[322,2],[331,4],[343,6],[353,1],[479,2],[482,2],[574,1],[577,11],[590,5],[597,2],[643,2],[648,1],[651,1],[658,2],[661,2],[664,3],[687,2],[697,4],[705,1],[712,5],[719,13],[736,8],[787,1],[791,1],[794,3],[799,2],[803,2],[819,1],[821,4],[826,2],[834,4],[844,1],[848,1],[866,1],[869,3]],"hide":1},{"v":[[31,7],[42,2],[49,2],[53,2],[60,2],[64,2],[88,10],[102,47],[157,21],[211,2],[216,12],[230,2],[245,1],[310,25],[338,5],[348,1],[353,3],[370,2],[374,14],[389,7],[402,6],[409,21],[442,2],[448,17],[472,2],[478,6],[487,4],[493,2],[497,2],[512,4],[518,5],[530,2],[579,1],[589,1],[593,6],[645,2],[652,12],[697,4],[705,5],[712,9],[726,2],[739,10],[752,4],[787,1],[790,1],[792,2],[795,1],[797,2],[810,2],[813,4],[818,2],[821,19],[847,1],[849,10],[860,6],[869,8]],"hide":1}]};
 export const partDefault = (key) => ({ ...PART_ZERO, ...KIND_DEFAULTS[key.split('_')[0]], ...PART_DEFAULTS[key] });
-const PART_KEY = 'olibimticy.parts';
+export const STORE_KEYS = { arms: 'olibimticy.arms', parts: 'olibimticy.parts', edits: 'olibimticy.edits' };
+const PART_KEY = STORE_KEYS.parts, EDIT_KEY = STORE_KEYS.edits;
 export const PART_TUNE = JSON.parse(localStorage.getItem(PART_KEY) || 'null') || {};
+export const EDITS = JSON.parse(localStorage.getItem(EDIT_KEY) || 'null') || structuredClone(EDIT_DEFAULTS);
+export const VIEW_HIDDEN = new Set();   // pieces masquees dans l'editeur seulement (pas enregistre)
 export const partTune = (key) => ({ ...partDefault(key), ...PART_TUNE[key] });
 export function setPartTune(key, values) {
   if (values === null) delete PART_TUNE[key];
   else PART_TUNE[key] = { ...partTune(key), ...values };
   localStorage.setItem(PART_KEY, JSON.stringify(PART_TUNE));
-  inflate(key);
+  for (const mk of PIECE_MESHES[key] || []) rebuildGeo(mk);
   for (const f of ALL) f.applyPartTune(key);
 }
 export function resetAllParts() {
   for (const k of Object.keys(PART_TUNE)) delete PART_TUNE[k];
   localStorage.setItem(PART_KEY, JSON.stringify(PART_TUNE));
-  for (const k of Object.keys(PART_MESHES)) inflate(k);
-  for (const f of ALL) f.applyPartTune();
+  refreshAll();
 }
-// epaisseur : les geometries sont partagees par toutes les figurines, on deplace les sommets le long
-// d'une normale lissee (moyenne par position, pour ne pas ouvrir de fentes aux aretes vives)
-const PART_MESHES = {};   // cle -> geometries du modele
-const INFLATE = new WeakMap();
-function inflate(key) {
-  const amt = partTune(key).thick * 0.001;
-  for (const geo of PART_MESHES[key] || []) {
-    let st = INFLATE.get(geo);
-    if (!st) {
-      if (!amt) continue;
-      const pos = geo.attributes.position, nor = geo.attributes.normal, acc = new Map(), keys = [];
-      for (let i = 0; i < pos.count; i++) {
-        const k = `${pos.getX(i).toFixed(5)},${pos.getY(i).toFixed(5)},${pos.getZ(i).toFixed(5)}`;
-        keys.push(k);
-        const v = acc.get(k) || [0, 0, 0];
-        v[0] += nor.getX(i); v[1] += nor.getY(i); v[2] += nor.getZ(i); acc.set(k, v);
-      }
-      const dir = new Float32Array(pos.count * 3);
-      keys.forEach((k, i) => { const v = acc.get(k), l = Math.hypot(...v) || 1; dir.set([v[0] / l, v[1] / l, v[2] / l], i * 3); });
-      st = { orig: pos.array.slice(), dir };
-      INFLATE.set(geo, st);
+export function setEdits(meshKey, ops) {
+  if (!ops || !ops.length) delete EDITS[meshKey]; else EDITS[meshKey] = ops;
+  localStorage.setItem(EDIT_KEY, JSON.stringify(EDITS));
+  rebuildGeo(meshKey);
+}
+// relit tout depuis le stockage (annuler / retablir de l'editeur) et reapplique sur toutes les figurines
+export function reloadStores() {
+  const arms = JSON.parse(localStorage.getItem(STORE_KEYS.arms) || '{}');
+  for (const k of Object.keys(ARM_TUNE)) delete ARM_TUNE[k];
+  Object.assign(ARM_TUNE, ARM_DEFAULTS, arms);
+  for (const k of Object.keys(PART_TUNE)) delete PART_TUNE[k];
+  Object.assign(PART_TUNE, JSON.parse(localStorage.getItem(PART_KEY) || 'null') || {});
+  for (const k of Object.keys(EDITS)) delete EDITS[k];
+  Object.assign(EDITS, JSON.parse(localStorage.getItem(EDIT_KEY) || 'null') || structuredClone(EDIT_DEFAULTS));
+  refreshAll();
+}
+export function refreshAll() {
+  for (const mk of Object.keys(GEOS)) rebuildGeo(mk);
+  for (const f of ALL) { f.applyTune(); f.applyPartTune(); }
+}
+
+// ---- geometrie : les geometries sont partagees par toutes les figurines. Position finale d'un sommet =
+// position d'origine, puis operations sur les bouts (dans l'ordre), puis epaisseur de la piece le long d'une
+// normale lissee (moyenne par position, pour ne pas ouvrir de fentes aux aretes vives)
+export const GEOS = {};          // "Torso/0" -> { geo, piece }
+export const PIECE_MESHES = {};  // "Torso" -> ["Torso/0", ...]
+const GEO_ST = new WeakMap();
+export function geoState(geo) {
+  let st = GEO_ST.get(geo);
+  if (!st) {
+    const pos = geo.attributes.position, nor = geo.attributes.normal, acc = new Map(), keys = [];
+    for (let i = 0; i < pos.count; i++) {
+      const k = `${pos.getX(i).toFixed(5)},${pos.getY(i).toFixed(5)},${pos.getZ(i).toFixed(5)}`;
+      keys.push(k);
+      const v = acc.get(k) || [0, 0, 0];
+      if (nor) { v[0] += nor.getX(i); v[1] += nor.getY(i); v[2] += nor.getZ(i); }
+      acc.set(k, v);
     }
-    const a = geo.attributes.position.array;
-    for (let i = 0; i < a.length; i++) a[i] = st.orig[i] + st.dir[i] * amt;
-    geo.attributes.position.needsUpdate = true;
-    geo.computeBoundingSphere(); geo.computeBoundingBox();
+    const dir = new Float32Array(pos.count * 3);
+    keys.forEach((k, i) => { const v = acc.get(k), l = Math.hypot(...v) || 1; dir.set([v[0] / l, v[1] / l, v[2] / l], i * 3); });
+    st = { orig: pos.array.slice(), dir, index: geo.index ? geo.index.array.slice() : null };
+    GEO_ST.set(geo, st);
   }
+  return st;
+}
+// indices compresses en plages [debut, longueur]
+export const packIdx = (list) => {
+  const a = [...new Set(list)].sort((x, y) => x - y), out = [];
+  for (const i of a) { const l = out[out.length - 1]; if (l && l[0] + l[1] === i) l[1]++; else out.push([i, 1]); }
+  return out;
+};
+export const unpackIdx = (r) => { const out = []; for (const [s0, n] of r) for (let i = 0; i < n; i++) out.push(s0 + i); return out; };
+export function rebuildGeo(meshKey) {
+  const g = GEOS[meshKey]; if (!g) return;
+  const geo = g.geo, ops = EDITS[meshKey] || [], thick = partTune(g.piece).thick * 0.001;
+  if (!ops.length && !thick && !GEO_ST.has(geo)) return;
+  const st = geoState(geo), a = geo.attributes.position.array;
+  a.set(st.orig);
+  const hidden = new Set(), v = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Quaternion(), D = THREE.MathUtils.degToRad;
+  for (const op of ops) {
+    const idx = unpackIdx(op.v);
+    c.fromArray(op.c || [0, 0, 0]);
+    q.setFromEuler(new THREE.Euler(D(op.r?.[0] || 0), D(op.r?.[1] || 0), D(op.r?.[2] || 0)));
+    const sc = (op.s || [100, 100, 100]).map((x) => x / 100), t = (op.t || [0, 0, 0]).map((x) => x * 0.001), gr = (op.g || 0) * 0.001;
+    for (const i of idx) {
+      if (i * 3 >= a.length) continue;
+      v.fromArray(a, i * 3).sub(c).multiply(new THREE.Vector3(...sc)).applyQuaternion(q).add(c);
+      v.x += t[0] + st.dir[i * 3] * gr; v.y += t[1] + st.dir[i * 3 + 1] * gr; v.z += t[2] + st.dir[i * 3 + 2] * gr;
+      v.toArray(a, i * 3);
+      if (op.hide) hidden.add(i);
+    }
+  }
+  if (thick) for (let i = 0; i < a.length; i++) a[i] += st.dir[i] * thick;
+  geo.attributes.position.needsUpdate = true;
+  if (st.index) {
+    // faces retirees : au moins 2 de leurs 3 sommets sont dans un bout masque
+    const src = st.index, keep = [];
+    for (let f = 0; f < src.length; f += 3) {
+      const n = hidden.has(src[f]) + hidden.has(src[f + 1]) + hidden.has(src[f + 2]);
+      if (n < 2) keep.push(src[f], src[f + 1], src[f + 2]);
+    }
+    geo.setIndex(keep.length === src.length ? [...src] : keep);
+  }
+  geo.computeBoundingSphere(); geo.computeBoundingBox();
 }
 export function setArmTune(values) {
   Object.assign(ARM_TUNE, values);
@@ -169,23 +232,41 @@ export class Figure {
     ALL.add(this);
     this.applyTune();
 
-    // pivots des coiffures / chapeaux / barbes : os de la tete > pivot (centre de la tete) > decale (-centre) > pieces
+    // pivots des pieces : os > pivot > decale (-centre) > piece(s). Les coiffures d'un meme id (ex. chignon + bun)
+    // partagent un pivot ; bras et mains ont leur propre reglage (plus haut).
     this.parts = {};
+    this.root.updateMatrixWorld(true);
     const headM = this.model.getObjectByName('Head');
-    if (headM) {
-      // centre de la tete, exprime dans le repere de l'os de la tete (la tete peut etre un groupe de plusieurs meshes)
-      this.root.updateMatrixWorld(true);
-      const c = headM.parent.worldToLocal(new THREE.Box3().setFromObject(headM).getCenter(new THREE.Vector3()));
-      for (const [kind, groups] of Object.entries({ Hair: this.hairs, Hat: this.hats, Beard: this.beards })) {
-        for (const [id, list] of Object.entries(groups)) {
-          const key = `${kind}_${id}`, piv = new THREE.Group(), off = new THREE.Group();
-          list[0].parent.add(piv); piv.add(off); off.position.copy(c).negate();
-          for (const o of list) off.add(o);
-          this.parts[key] = { piv, c };
-          if (!PART_MESHES[key]) { PART_MESHES[key] = list.map((o) => o.geometry); inflate(key); }
-          this.applyPartTune(key);
-        }
+    const headC = headM && headM.parent.worldToLocal(new THREE.Box3().setFromObject(headM).getCenter(new THREE.Vector3()));
+    const pieces = {};
+    const bones = []; this.model.traverse((o) => { if (o.isBone) bones.push(o); });
+    for (const b of bones) {
+      for (const o of [...b.children]) {
+        if (o.isBone || !o.name || /^(Arm|Hand)[LR]/.test(o.name)) continue;
+        if (!(o.isMesh || o.isGroup || o.type === 'Object3D')) continue;
+        const m = o.name.match(/^(Hair|Hat|Beard)_([a-z0-9]+)/);
+        const key = m ? `${m[1]}_${m[2]}` : o.name;
+        (pieces[key] ||= []).push(o);
       }
+    }
+    for (const [key, list] of Object.entries(pieces)) {
+      const onHead = /^(Hair|Hat|Beard)_/.test(key) || key === 'Head';
+      const parent = list[0].parent;
+      const c = onHead && headC ? headC.clone() : (() => {
+        const box = new THREE.Box3(); for (const o of list) box.expandByObject(o);
+        return parent.worldToLocal(box.getCenter(new THREE.Vector3()));
+      })();
+      const piv = new THREE.Group(), off = new THREE.Group();
+      parent.add(piv); piv.add(off); off.position.copy(c).negate();
+      for (const o of list) off.add(o);
+      const meshes = []; for (const o of list) o.traverse((x) => { if (x.isMesh) meshes.push(x); });
+      this.parts[key] = { piv, c, meshes };
+      if (!PIECE_MESHES[key]) {
+        PIECE_MESHES[key] = meshes.map((x, i) => { const mk = `${key}/${i}`; GEOS[mk] = { geo: x.geometry, piece: key }; return mk; });
+        for (const mk of PIECE_MESHES[key]) rebuildGeo(mk);
+      }
+      meshes.forEach((x, i) => { x.userData.piece = key; x.userData.meshKey = `${key}/${i}`; });
+      this.applyPartTune(key);
     }
 
     this.mixer = new THREE.AnimationMixer(this.model);
@@ -257,6 +338,7 @@ export class Figure {
       p.piv.position.set(p.c.x + T.x * k, p.c.y + T.y * k, p.c.z + T.z * k);
       p.piv.rotation.set(-r(T.rx), r(T.ry), r(T.rz));
       p.piv.scale.set(s * T.w / 100, s * T.h / 100, s * T.d / 100);
+      p.piv.visible = !T.hide && !VIEW_HIDDEN.has(key);
     }
   }
 

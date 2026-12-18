@@ -35,11 +35,15 @@ blender -b /tmp/figure.blend --python tools/blender/render_preview.py -- /tmp/pr
 ```
 Pour ajouter une coiffure ou un chapeau, crée un objet `Hair_<id>` ou `Hat_<id>` dans le script, puis ajoute `<id>` dans `src/look.js`.
 
-## Réglages à la main (bras, coiffures, chapeaux, barbes)
-- `#arms` : curseurs pour les bras et les mains. « Copier les valeurs » donne une ligne `BRAS {...}` à reporter dans `ARM_DEFAULTS` (`src/figure.js`).
-- `#hair` : curseurs par pièce (position, rotation, taille, largeur, hauteur, profondeur, épaisseur). « Copier toutes les valeurs » donne une ligne `CHEVEUX {...}` à reporter dans `PART_DEFAULTS` (`src/figure.js`). `KIND_DEFAULTS` donne la valeur de départ d'une nouvelle pièce d'une famille.
-- `#anim` : éditeur d'animations (timeline, clés, rotation de chaque articulation, bassin, miroir G/D, copie d'une animation du jeu). « Copier toutes les animations » donne une ligne `ANIMS [...]` à reporter dans `SAVED_ANIMS` (`src/anims.js`). Les gestes se jouent en jeu avec le bouton Gestes (ou B puis 1-9).
-- Après chaque nouvelle pièce : la régler avec `#hair`, coller la ligne, puis mettre en ligne.
+## Éditeur (`#edit`)
+Ouvre le jeu avec `#edit` (`#arms`, `#hair` et `#anim` ouvrent directement l'onglet voulu). Tout est enregistré sur l'appareil.
+- **Pièces** : clic sur la figurine ou dans la liste (Ctrl/Maj = plusieurs). Position, rotation, taille, largeur/hauteur/profondeur, épaisseur. Masquer (vue), isoler, retirer du jeu.
+  Mode **Bouts de pièce** : rectangle dans la vue (Maj ajoute, Alt enlève), clic = morceau relié, puis déplacer / tourner / étirer / gonfler / supprimer ce bout.
+- **Bras** : bras et mains.
+- **Anim** : gestes. Clés multi-sélection, glisser, copier/coller, supprimer ; clic sur la figurine = articulation.
+- Commun : Ctrl+Z / Ctrl+Y (annuler / rétablir), « Réinitialiser… » (sélection, onglet, tout), « Copier tout » → une ligne `OLIBIMTICY {"bras","pieces","bouts","anims"}`.
+- Intégrer la ligne : `bras` → `ARM_DEFAULTS`, `pieces` → `PART_DEFAULTS`, `bouts` → `EDIT_DEFAULTS` (`src/figure.js`), `anims` → `SAVED_ANIMS` (`src/anims.js`).
+  Les bouts visent des numéros de sommets : à refaire si `assets/figure.glb` est reconstruit.
 
 ## Dev local
 `python3 -m http.server 8642` puis ouvre http://127.0.0.1:8642/ (`#creator-still-nopix-close` ouvre le créateur en gros plan, sans filtre).
