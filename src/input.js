@@ -7,13 +7,13 @@ const KEYS = {
   ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump', KeyF: 'wave', KeyX: 'sit',
   Tab: 'next', KeyE: 'rotR', KeyR: 'rotL', KeyC: 'creator', KeyN: 'spawn', KeyM: 'edit',
   Equal: 'zoomIn', NumpadAdd: 'zoomIn', Minus: 'zoomOut', NumpadSubtract: 'zoomOut', Digit6: 'zoomOut',
-  KeyP: 'pixel', Enter: 'ok', NumpadEnter: 'ok', Escape: 'back', Backspace: 'back', KeyG: 'random',
+  KeyP: 'pixel', KeyV: 'view', PageUp: 'catPrev', PageDown: 'catNext', Enter: 'ok', NumpadEnter: 'ok', Escape: 'back', Backspace: 'back', KeyG: 'random',
 };
 // mapping manette standard
 const PAD = { 0: 'jump', 1: 'run', 2: 'wave', 3: 'next', 4: 'rotL', 5: 'rotR', 7: 'run', 6: 'sit', 8: 'spawn', 9: 'creator',
   12: 'up', 13: 'down', 14: 'left', 15: 'right', 10: 'pixel', 11: 'edit' };
 // dans les menus, A/B/Y servent a valider / annuler / hasard
-const PAD_MENU = { 0: 'ok', 1: 'back', 3: 'random', 9: 'ok', 12: 'up', 13: 'down', 14: 'left', 15: 'right', 4: 'left', 5: 'right' };
+const PAD_MENU = { 0: 'pick', 1: 'back', 2: 'view', 3: 'random', 9: 'ok', 12: 'up', 13: 'down', 14: 'left', 15: 'right', 4: 'catPrev', 5: 'catNext' };
 const NAV = ['up', 'down', 'left', 'right'];
 
 export class Input {
@@ -25,7 +25,8 @@ export class Input {
     this.prev = new Set();
     this.holdTime = {};
     this.repeatFired = new Set();
-    this.stick = { x: 0, y: 0 };      // joystick tactile
+    this.stick = { x: 0, y: 0 };
+    this.rightX = 0;      // joystick tactile
     this.padStick = { x: 0, y: 0 };
     this.lastDevice = 'keyboard';
     this.menu = false;
@@ -85,6 +86,7 @@ export class Input {
   pollPad() {
     this.padHeld.clear();
     this.padStick.x = this.padStick.y = 0;
+    this.rightX = 0;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const p of pads) {
       if (!p || !p.connected) continue;
@@ -103,7 +105,8 @@ export class Input {
         }
       }
       const rx = p.axes[2] || 0, ry = p.axes[3] || 0;
-      if (Math.abs(ry) > 0.5) this.zoomDelta += ry * 0.08;
+      if (Math.abs(rx) > 0.2) this.rightX = rx;
+      if (!this.menu && Math.abs(ry) > 0.5) this.zoomDelta += ry * 0.08;
       if (!this.menu && Math.abs(rx) > 0.75) this.padHeld.add(rx > 0 ? 'rotR' : 'rotL');
     }
   }

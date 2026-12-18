@@ -4,6 +4,7 @@ import { World } from './world.js';
 import { Input } from './input.js';
 import { PixelPass } from './pixel.js';
 import { Creator } from './creator.js';
+import { Studio, Thumbs } from './studio.js';
 import { randomLook, DEFAULT_LOOK } from './look.js';
 
 const SAVE_KEY = 'olibimticy.v1';
@@ -34,18 +35,23 @@ const cam = { yaw: Math.PI / 4, yawGoal: Math.PI / 4, pitch: Math.PI / 6, viewH:
 
 let pixelMode = +(localStorage.getItem(SAVE_KEY + '.pixel') || 0);
 if (location.hash.includes('nopix')) pixelMode = 3;
-function resize() {
-  pixel.resize(PIXEL_MODES[pixelMode][0]);
+// resolution : jeu = mode pixel choisi ; createur = pixel fin (360) ou HD
+let curRes = -1, studioHD = false;
+function resize(force = true) {
+  const h = editing ? (studioHD ? 0 : 360) : PIXEL_MODES[pixelMode][0];
+  if (force || h !== curRes) { curRes = h; pixel.resize(h); }
 }
-addEventListener('resize', resize);
-resize();
+addEventListener('resize', () => resize(true));
 
 // ----------------------------------------------------------------------------- monde + figurines
 const world = new World(scene);
 const input = new Input();
 const figures = [];
 let player = null;
-let editing = null; // { fig, mode, backup }
+let editing = null; // { mode: 'new'|'edit', fig }
+resize();
+const studio = new Studio();
+const thumbs = new Thumbs(128);
 
 const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), new THREE.MeshBasicMaterial({ color: '#ffd84a' }));
 marker.scale.y = 1.4;
@@ -71,7 +77,7 @@ function freeSpot(cx = 0, cz = 0, spread = 10) {
 function save() {
   const data = {
     player: figures.indexOf(player),
-    figs: figures.filter((f) => f !== editing?.fig || editing.mode === 'edit').map((f) => ({ look: f.look, x: +f.pos.x.toFixed(2), z: +f.pos.z.toFixed(2), h: +f.heading.toFixed(2) })),
+    figs: figures.map((f) => ({ look: f.look, x: +f.pos.x.toFixed(2), z: +f.pos.z.toFixed(2), h: +f.heading.toFixed(2) })),
   };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch { /* quota */ }
 }
@@ -103,17 +109,21 @@ function toast(msg) { hud.toast.textContent = msg; hud.toast.classList.add('on')
 hud.pixelBtn.textContent = PIXEL_MODES[pixelMode][1];
 
 const creator = new Creator($('#creator'), {
-  onChange: (look) => editing && editing.fig.setLook(look),
+  thumbs,
+  onChange: (look) => studio.setLook(look),
+  onView: (v) => studio.setView(v),
+  onHD: (hd) => { studioHD = hd; resize(false); },
   onDone: (look) => {
-    const { fig } = editing; fig.setLook(look); editing = null;
+    let { fig, mode } = editing; editing = null;
+    if (mode === 'new') fig = addFigure(look, ...freeSpot(player.pos.x, player.pos.z, 2.5));
+    else fig.setLook(look);
+    resize(false);
     control(fig); fig.playOnce('Wave');
   },
-  onCancel: () => {
-    const { fig, mode, backup } = editing; editing = null;
-    if (mode === 'new') removeFigure(fig); else fig.setLook(backup);
-  },
+  onCancel: () => { editing = null; resize(false); },
   onDelete: () => {
     const { fig } = editing; editing = null;
+    resize(false);
     removeFigure(fig);
     if (!figures.length) addFigure(randomLook(), ...freeSpot(0, 8, 2));
     control(figures[0]);
@@ -129,15 +139,11 @@ function removeFigure(f) {
 
 function openCreator(mode) {
   if (editing || !player) return;
-  let fig;
-  if (mode === 'new') {
-    const [x, z] = freeSpot(player.pos.x, player.pos.z, 2.5);
-    fig = addFigure(randomLook(), x, z);
-  } else fig = player;
-  if (fig.sitting) standUp(fig);
-  editing = { fig, mode, backup: { ...fig.look } };
-  fig.play('Idle');
-  creator.show(fig.look, mode, figures.length > 1);
+  const look = mode === 'new' ? randomLook() : { ...player.look };
+  editing = { mode, fig: mode === 'edit' ? player : null };
+  resize(false);
+  studio.open(look);
+  creator.show(look, mode, figures.length > 1);
   creator.setHelp(input.lastDevice);
 }
 
@@ -332,17 +338,11 @@ function updateCamera(dt) {
     if (input.pressed('zoomOut')) cam.viewGoal = Math.min(18, cam.viewGoal + 1.5);
     const z = input.takeZoom();
     if (z) cam.viewGoal = THREE.MathUtils.clamp(cam.viewGoal + z * 0.8, 4, 18);
-  } else input.takeZoom();
+  }
   cam.yaw += (cam.yawGoal - cam.yaw) * Math.min(1, dt * 10);
-  const goalH = editing ? (location.hash.includes('close') ? 1.4 : 2.4) : cam.viewGoal;
-  cam.viewH += (goalH - cam.viewH) * Math.min(1, dt * 8);
-  const tgt = editing ? editing.fig.pos : player ? player.pos : new THREE.Vector3();
-  const fy = editing ? 0.7 : 0.5;
-  const desired = new THREE.Vector3(tgt.x, fy + (editing ? 0 : Math.min(tgt.y, 1) * 0.3), tgt.z);
-  if (editing && innerWidth > innerHeight) { // decaler la figurine a gauche du panneau
-    desired.x += Math.cos(cam.yaw) * cam.viewH * 0.32 * innerWidth / innerHeight * 0.5;
-    desired.z -= Math.sin(cam.yaw) * cam.viewH * 0.32 * innerWidth / innerHeight * 0.5;
-  } else if (editing) desired.y -= cam.viewH * 0.22;
+  cam.viewH += (cam.viewGoal - cam.viewH) * Math.min(1, dt * 8);
+  const tgt = player ? player.pos : new THREE.Vector3();
+  const desired = new THREE.Vector3(tgt.x, 0.5 + Math.min(tgt.y, 1) * 0.3, tgt.z);
   cam.focus.lerp(desired, Math.min(1, dt * 7));
 
   const aspect = innerWidth / innerHeight;
@@ -388,11 +388,9 @@ function frame(t) {
   }
 
   if (editing) {
-    creator.handle(input);
-    if (editing) {
-      const f = editing.fig;
-      if (!location.hash.includes('still')) f.targetHeading = f.heading + dt * 0.9 * (input.held('rotL') ? -3 : 1);
-    }
+    const r = creator.handle(input);
+    studio.yaw += r.drag;
+    studio.spin = r.spin;
   } else if (player) {
     if (input.pressed('creator')) openCreator('new');
     else if (input.pressed('edit')) openCreator('edit');
@@ -411,8 +409,13 @@ function frame(t) {
     marker.rotation.y += dt * 2;
   } else marker.visible = false;
 
-  updateCamera(dt);
-  pixel.render(scene, camera);
+  if (editing) {
+    studio.update(dt, creator.freeArea());
+    pixel.render(studio.scene, studio.camera);
+  } else {
+    updateCamera(dt);
+    pixel.render(scene, camera);
+  }
 
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) hud.toast.classList.remove('on'); }
   saveT += dt;
@@ -432,7 +435,7 @@ function frame(t) {
   document.body.classList.add('ready');
   requestAnimationFrame(frame);
   save();
-  if (location.hash.startsWith('#creator')) openCreator('edit');
+  if (location.hash.startsWith('#creator')) openCreator(location.hash.includes('new') ? 'new' : 'edit');
   window.game = { figures, world, cam, openCreator, spawnRandom };
 })();
 
