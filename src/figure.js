@@ -39,6 +39,28 @@ const FIG_HEIGHT = 1.18;   // hauteur de la figurine dans la ville (unites du mo
 export let FIG_SCALE = 1.3; // recalcule au chargement du modele
 const ONCE = new Set(['Wave', 'Jump']);
 
+// ----------------------------------------------------------------------------- reglage des bras (#arms)
+// Decalages ajoutes par-dessus le modele et les animations. Distances en millièmes d'unite du modele
+// (figurine ~1.0 de haut), angles en degres, tailles en %. Le cote droit est le miroir du gauche.
+export const ARM_ZERO = {
+  armX: 0, armY: 0, armZ: 0, armTilt: 0, armSwing: 0, armTwist: 0, armSize: 100, armLen: 100,
+  handX: 0, handY: 0, handZ: 0, handTilt: 0, handSwing: 0, handTwist: 0, handSize: 100,
+};
+// reglage valide le 2026-12-18 avec l'outil #arms : c'est la pose de bras de toutes les figurines
+export const ARM_DEFAULTS = {
+  ...ARM_ZERO,
+  armX: -22, armY: -8, armTilt: 9.5,
+  handX: -2, handY: -9, handZ: 4, handTilt: 2.5, handTwist: -180, handSize: 113,
+};
+const ARM_KEY = 'olibimticy.arms';
+export const ARM_TUNE = { ...ARM_DEFAULTS, ...JSON.parse(localStorage.getItem(ARM_KEY) || '{}') };
+const ALL = new Set();
+export function setArmTune(values) {
+  Object.assign(ARM_TUNE, values);
+  localStorage.setItem(ARM_KEY, JSON.stringify(ARM_TUNE));
+  for (const f of ALL) f.applyTune();
+}
+
 export class Figure {
   constructor(look) {
     this.root = new THREE.Group();
@@ -71,6 +93,20 @@ export class Figure {
       if (o.name === 'Skirt') this.skirt = o;
       o.userData.figure = this;
     });
+
+    // pivots de reglage : os du bras > armTune > (piece du bras, follow > os de la main > handTune > piece de la main)
+    // les animations ne touchent que les os, donc ces groupes gardent le reglage quelle que soit la pose
+    this.tune = [];
+    for (const [side, s] of [['L', 1], ['R', -1]]) {
+      const g = (n) => this.model.getObjectByName(n);
+      const armB = g('arm' + side), handB = g('hand' + side), armM = g('Arm' + side), handM = g('Hand' + side);
+      if (!armB || !handB || !armM || !handM) continue;
+      const aG = new THREE.Group(), follow = new THREE.Group(), hG = new THREE.Group();
+      armB.add(aG); aG.add(armM); aG.add(follow); follow.add(handB); handB.add(hG); hG.add(handM);
+      this.tune.push({ s, aG, follow, hG, armM, handM, armPos: armM.position.clone(), handPos: handM.position.clone(), handRest: handB.position.clone() });
+    }
+    ALL.add(this);
+    this.applyTune();
 
     this.mixer = new THREE.AnimationMixer(this.model);
     this.actions = {};
@@ -114,6 +150,25 @@ export class Figure {
     for (const o of this.boots) o.visible = !!boots;
   }
 
+  applyTune(T = ARM_TUNE) {
+    const r = THREE.MathUtils.degToRad, k = 0.001;
+    const sc = new THREE.Vector3(T.armSize / 100, (T.armSize / 100) * (T.armLen / 100), T.armSize / 100);
+    const hs = T.handSize / 100;
+    for (const t of this.tune) {
+      const s = t.s;
+      t.aG.position.set(s * T.armX * k, T.armY * k, T.armZ * k);
+      t.aG.rotation.set(-r(T.armSwing), s * r(T.armTwist), s * r(T.armTilt));
+      t.armM.scale.copy(sc);
+      t.armM.position.copy(t.armPos).multiply(sc);
+      // la main suit le bout du bras quand on l'allonge
+      t.follow.position.copy(t.handRest).multiply(sc).sub(t.handRest);
+      t.hG.position.set(s * T.handX * k, T.handY * k, T.handZ * k);
+      t.hG.rotation.set(-r(T.handSwing), s * r(T.handTwist), s * r(T.handTilt));
+      t.handM.scale.setScalar(hs);
+      t.handM.position.copy(t.handPos).multiplyScalar(hs);
+    }
+  }
+
   play(name, fade = 0.2, force = false) {
     const next = this.actions[name];
     if (!next) return;
@@ -144,6 +199,7 @@ export class Figure {
   get pos() { return this.root.position; }
 
   dispose() {
+    ALL.delete(this);
     this.root.removeFromParent();
     this.faceTex.dispose(); this.torsoTex.dispose();
     for (const m of Object.values(this.mats)) m.dispose();

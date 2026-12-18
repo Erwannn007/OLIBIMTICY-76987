@@ -131,3 +131,27 @@ body.editing #hud, body.editing #toast { display: none; }
 .help-box table { border-collapse: collapse; font-size: 12px; }
 .help-box td, .help-box th { border-bottom: 1px solid rgba(42, 33, 64, .2); padding: 4px 8px; text-align: left; }
 .help-box p { margin: 10px 0 0; opacity: .6; font-size: 12px; }
+
+/* reglage des bras (#arms) */
+body.arms .st-panel, body.arms .st-turn { visibility: hidden; }
+#arm-tuner {
+  position: fixed; z-index: 15; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; touch-action: pan-y;
+  background: var(--paper); border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); padding: 10px;
+  right: calc(12px + var(--safe-r)); top: calc(10px + var(--safe-t)); bottom: calc(12px + var(--safe-b)); width: min(430px, 48vw);
+  user-select: text; -webkit-user-select: text;
+}
+@media (orientation: portrait) {
+  #arm-tuner { left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r)); top: auto; width: auto; height: 52vh; bottom: calc(8px + var(--safe-b)); }
+}
+#arm-tuner h2 { margin: 0; font-size: 16px; }
+#arm-tuner h3 { margin: 6px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; opacity: .75; }
+#arm-tuner .at-row { display: flex; flex-wrap: wrap; gap: 6px; }
+#arm-tuner .at-row button { padding: 5px 8px; font-size: 12px; }
+#arm-tuner label { display: grid; grid-template-columns: 9.5em 1fr 3.2em; align-items: center; gap: 6px; font-size: 12px; }
+#arm-tuner input[type=range] { width: 100%; accent-color: var(--ink); }
+#arm-tuner output { text-align: right; }
+#arm-tuner textarea { font: 11px ui-monospace, Menlo, monospace; width: 100%; resize: vertical; }
+#arm-tuner p { margin: 0; font-size: 11px; opacity: .65; }
+#arm-tuner .at-colors { align-items: center; }
+#arm-tuner .at-color { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
+#arm-tuner .at-color input { width: 40px; height: 32px; padding: 0; border: 3px solid var(--ink); background: none; cursor: pointer; }

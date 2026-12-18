@@ -441,6 +441,13 @@ function frame(t) {
     if (location.hash.includes('body')) creator.setView('body');
     if (location.hash.includes('hd')) { studioHD = true; resize(false); }
   }
+  // outil de reglage des bras : #arms
+  if (location.hash.includes('arms')) {
+    if (!editing) openCreator('edit');
+    creator.setView('body');
+    const { openArmTuner } = await import('./armtuner.js');
+    openArmTuner({ studio, creator, toggleHD: () => { studioHD = !studioHD; resize(false); } });
+  }
   window.game = { figures, world, cam, openCreator, spawnRandom };
 })();
 
