@@ -1,0 +1,439 @@
+import * as THREE from 'three';
+import { Figure, loadFigureAsset } from './figure.js';
+import { World } from './world.js';
+import { Input } from './input.js';
+import { PixelPass } from './pixel.js';
+import { Creator } from './creator.js';
+import { randomLook, DEFAULT_LOOK } from './look.js';
+
+const SAVE_KEY = 'olibimticy.v1';
+const WALK = 1.6, RUN = 3.6, GRAV = 18, JUMP_V = 5.2;
+const PIXEL_MODES = [[300, 'Pixel moyen'], [220, 'Pixel gros'], [420, 'Pixel fin'], [0, 'Sans filtre']];
+
+// ----------------------------------------------------------------------------- rendu
+const canvas = document.getElementById('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.BasicShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const pixel = new PixelPass(renderer);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#9fd3f2');
+scene.add(new THREE.HemisphereLight('#dff1ff', '#7f9a62', 1.6));
+const sun = new THREE.DirectionalLight('#fff4dc', 2.4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
+sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.02;
+scene.add(sun, sun.target);
+
+// camera isometrique (ortho, 30 deg de haut => pixels 2:1)
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+const cam = { yaw: Math.PI / 4, yawGoal: Math.PI / 4, pitch: Math.PI / 6, viewH: 7, viewGoal: 7, focus: new THREE.Vector3(), dist: 60 };
+
+let pixelMode = +(localStorage.getItem(SAVE_KEY + '.pixel') || 0);
+if (location.hash.includes('nopix')) pixelMode = 3;
+function resize() {
+  pixel.resize(PIXEL_MODES[pixelMode][0]);
+}
+addEventListener('resize', resize);
+resize();
+
+// ----------------------------------------------------------------------------- monde + figurines
+const world = new World(scene);
+const input = new Input();
+const figures = [];
+let player = null;
+let editing = null; // { fig, mode, backup }
+
+const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), new THREE.MeshBasicMaterial({ color: '#ffd84a' }));
+marker.scale.y = 1.4;
+scene.add(marker);
+
+function addFigure(look, x, z) {
+  const f = new Figure(look);
+  f.pos.set(x, 0, z);
+  f.heading = f.targetHeading = Math.random() * Math.PI * 2;
+  scene.add(f.root);
+  figures.push(f);
+  return f;
+}
+
+function freeSpot(cx = 0, cz = 0, spread = 10) {
+  for (let i = 0; i < 200; i++) {
+    const x = cx + (Math.random() - 0.5) * spread * 2, z = cz + (Math.random() - 0.5) * spread * 2;
+    if (!world.blocked(x, z, 0.5) && !figures.some((f) => f.pos.distanceTo(new THREE.Vector3(x, 0, z)) < 0.8)) return [x, z];
+  }
+  return [cx + 3, cz + 3];
+}
+
+function save() {
+  const data = {
+    player: figures.indexOf(player),
+    figs: figures.filter((f) => f !== editing?.fig || editing.mode === 'edit').map((f) => ({ look: f.look, x: +f.pos.x.toFixed(2), z: +f.pos.z.toFixed(2), h: +f.heading.toFixed(2) })),
+  };
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch { /* quota */ }
+}
+
+function loadSave() {
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!d || !d.figs?.length) return false;
+    for (const s of d.figs) { const f = addFigure({ ...DEFAULT_LOOK, ...s.look }, s.x, s.z); f.heading = f.targetHeading = s.h || 0; }
+    player = figures[d.player] || figures[0];
+    return true;
+  } catch { return false; }
+}
+
+function control(f) {
+  if (player && player !== f) { player.ai.t = 1 + Math.random() * 2; player.ai.goal = null; }
+  if (f.sitting) standUp(f);
+  player = f;
+  hud.name.textContent = f.look.name;
+  toast(`Tu joues ${f.look.name}`);
+  save();
+}
+
+// ----------------------------------------------------------------------------- HUD
+const $ = (s) => document.querySelector(s);
+const hud = { name: $('#who-name'), toast: $('#toast'), pixelBtn: $('#pixel-btn') };
+let toastT = 0;
+function toast(msg) { hud.toast.textContent = msg; hud.toast.classList.add('on'); toastT = 2.2; }
+hud.pixelBtn.textContent = PIXEL_MODES[pixelMode][1];
+
+const creator = new Creator($('#creator'), {
+  onChange: (look) => editing && editing.fig.setLook(look),
+  onDone: (look) => {
+    const { fig } = editing; fig.setLook(look); editing = null;
+    control(fig); fig.playOnce('Wave');
+  },
+  onCancel: () => {
+    const { fig, mode, backup } = editing; editing = null;
+    if (mode === 'new') removeFigure(fig); else fig.setLook(backup);
+  },
+  onDelete: () => {
+    const { fig } = editing; editing = null;
+    removeFigure(fig);
+    if (!figures.length) addFigure(randomLook(), ...freeSpot(0, 8, 2));
+    control(figures[0]);
+  },
+});
+
+function removeFigure(f) {
+  figures.splice(figures.indexOf(f), 1);
+  f.dispose();
+  if (player === f) player = figures[0] || null;
+  save();
+}
+
+function openCreator(mode) {
+  if (editing || !player) return;
+  let fig;
+  if (mode === 'new') {
+    const [x, z] = freeSpot(player.pos.x, player.pos.z, 2.5);
+    fig = addFigure(randomLook(), x, z);
+  } else fig = player;
+  if (fig.sitting) standUp(fig);
+  editing = { fig, mode, backup: { ...fig.look } };
+  fig.play('Idle');
+  creator.show(fig.look, mode, figures.length > 1);
+  creator.setHelp(input.lastDevice);
+}
+
+function spawnRandom() {
+  const [x, z] = freeSpot(player ? player.pos.x : 0, player ? player.pos.z : 8, 3);
+  const f = addFigure(randomLook(), x, z);
+  f.playOnce('Wave');
+  toast(`${f.look.name} arrive en ville !`);
+  save();
+}
+
+function nextFigure(dir = 1) {
+  if (figures.length < 2) return;
+  const i = figures.indexOf(player);
+  control(figures[(i + dir + figures.length) % figures.length]);
+}
+
+// boutons HUD (souris / tactile)
+for (const b of document.querySelectorAll('[data-hud]')) {
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const a = b.dataset.hud;
+    if (a === 'new') openCreator('new');
+    else if (a === 'edit') openCreator('edit');
+    else if (a === 'spawn') spawnRandom();
+    else if (a === 'next') nextFigure();
+    else if (a === 'pixel') cyclePixel();
+    else if (a === 'help') $('#help').classList.toggle('open');
+  });
+}
+$('#help').addEventListener('click', () => $('#help').classList.remove('open'));
+
+function cyclePixel() {
+  pixelMode = (pixelMode + 1) % PIXEL_MODES.length;
+  localStorage.setItem(SAVE_KEY + '.pixel', pixelMode);
+  hud.pixelBtn.textContent = PIXEL_MODES[pixelMode][1];
+  resize();
+  toast(PIXEL_MODES[pixelMode][1]);
+}
+
+input.bindTouch($('#stick-zone'), $('#stick'), $('#stick-knob'), $('#touch-buttons'));
+
+// tap / clic sur une figurine => on la controle
+const tmpV = new THREE.Vector3();
+canvas.addEventListener('click', (e) => {
+  if (editing) return;
+  const nx = (e.clientX / innerWidth) * 2 - 1, ny = -(e.clientY / innerHeight) * 2 + 1;
+  let best = null, bd = 0.09;
+  for (const f of figures) {
+    tmpV.copy(f.pos); tmpV.y += 0.5; tmpV.project(camera);
+    const d = Math.hypot((tmpV.x - nx) * innerWidth / innerHeight, tmpV.y - ny);
+    if (d < bd) { bd = d; best = f; }
+  }
+  if (best && best !== player) control(best);
+});
+// pinch zoom
+const pts = new Map(); let pinch0 = 0;
+canvas.addEventListener('pointerdown', (e) => { pts.set(e.pointerId, e); });
+canvas.addEventListener('pointermove', (e) => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, e);
+  if (pts.size === 2) {
+    const [a, b] = [...pts.values()];
+    const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    if (pinch0) cam.viewGoal = THREE.MathUtils.clamp(cam.viewGoal * pinch0 / d, 4, 18);
+    pinch0 = d;
+  }
+});
+const endPt = (e) => { pts.delete(e.pointerId); pinch0 = 0; };
+canvas.addEventListener('pointerup', endPt); canvas.addEventListener('pointercancel', endPt);
+
+// ----------------------------------------------------------------------------- logique
+function standUp(f) {
+  f.sitting = false; f.play('Idle'); f.pos.y = 0;
+}
+function trySit(f) {
+  for (const s of world.seats) {
+    if (Math.hypot(s.x - f.pos.x, s.z - f.pos.z) < 1.1 && !figures.some((o) => o !== f && o.sitting && Math.hypot(o.pos.x - s.x, o.pos.z - s.z) < 0.4)) {
+      f.sitting = true; f.pos.set(s.x, 0, s.z); f.heading = f.targetHeading = s.heading; f.play('Sit', 0.15, true);
+      f.oneShot = null;
+      return true;
+    }
+  }
+  return false;
+}
+
+const camRight = new THREE.Vector3(), camFwd = new THREE.Vector3();
+function steer(f, dx, dz, speed, dt) {
+  const m = Math.hypot(dx, dz);
+  if (m > 0.01) {
+    f.targetHeading = Math.atan2(dx, dz);
+    f.pos.x += dx / m * speed * dt; f.pos.z += dz / m * speed * dt;
+  }
+}
+
+function updatePlayer(f, dt) {
+  const mv = input.move();
+  if (f.sitting) {
+    if (mv.m > 0.3 || input.pressed('jump') || input.pressed('sit')) standUp(f);
+    return;
+  }
+  // direction relative a la camera
+  camFwd.set(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
+  camRight.set(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
+  const dx = camRight.x * mv.x + camFwd.x * mv.y, dz = camRight.z * mv.x + camFwd.z * mv.y;
+  const running = input.held('run');
+  const speed = (running ? RUN : WALK) * Math.max(mv.m, mv.m > 0.05 ? 0.35 : 0);
+  if (mv.m > 0.05) { steer(f, dx, dz, speed, dt); if (f.oneShot === 'Wave') { f.oneShot = null; f.play(running ? 'Run' : 'Walk', 0.15, true); } }
+  const grounded = f.pos.y <= 0.0001;
+  if (grounded) f.play(mv.m > 0.05 ? (running ? 'Run' : 'Walk') : 'Idle');
+  const walkAct = f.actions.Walk, runAct = f.actions.Run;
+  if (walkAct) walkAct.timeScale = THREE.MathUtils.clamp(speed / WALK, 0.5, 1.4);
+  if (runAct) runAct.timeScale = THREE.MathUtils.clamp(speed / RUN * 1.2, 0.6, 1.3);
+  if (input.pressed('jump') && grounded) { f.vy = JUMP_V; f.playOnce('Jump'); }
+  if (input.pressed('wave') && grounded && mv.m < 0.05) f.playOnce('Wave');
+  if (input.pressed('sit') && grounded) { if (!trySit(f)) toast('Approche-toi d\'un banc pour t\'asseoir'); }
+}
+
+function updateNPC(f, dt) {
+  const ai = f.ai;
+  if (f.sitting) {
+    ai.t -= dt;
+    if (ai.t < 0) { standUp(f); ai.t = 1 + Math.random() * 3; }
+    return;
+  }
+  if (ai.goal) {
+    const dx = ai.goal.x - f.pos.x, dz = ai.goal.z - f.pos.z, d = Math.hypot(dx, dz);
+    const before = f.pos.clone();
+    steer(f, dx, dz, WALK * 0.8, dt);
+    f.play('Walk');
+    if (f.actions.Walk) f.actions.Walk.timeScale = 0.85;
+    ai.stuck = (ai.stuck || 0) + (before.distanceTo(f.pos) < WALK * 0.8 * dt * 0.3 ? dt : -dt);
+    ai.stuck = Math.max(0, ai.stuck);
+    if (d < 0.3 || ai.stuck > 0.6) {
+      ai.goal = null; ai.t = 1.5 + Math.random() * 4; f.play('Idle'); ai.stuck = 0;
+      if (ai.toSeat && d < 1) { trySit(f); ai.t = 5 + Math.random() * 10; }
+      ai.toSeat = false;
+    }
+  } else {
+    ai.t -= dt;
+    f.play('Idle');
+    // dit bonjour au joueur qui passe pres
+    if (player && f.pos.distanceTo(player.pos) < 1.6 && !ai.waved) {
+      f.targetHeading = Math.atan2(player.pos.x - f.pos.x, player.pos.z - f.pos.z);
+      f.playOnce('Wave'); ai.waved = true; ai.t = Math.max(ai.t, 1.6);
+    }
+    if (player && f.pos.distanceTo(player.pos) > 3) ai.waved = false;
+    if (ai.t < 0) {
+      if (Math.random() < 0.15 && world.seats.length) {
+        const s = world.seats[Math.floor(Math.random() * world.seats.length)];
+        ai.goal = { x: s.x + Math.sin(s.heading) * 0.5, z: s.z + Math.cos(s.heading) * 0.5 }; ai.toSeat = true;
+      } else {
+        for (let i = 0; i < 10; i++) {
+          const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 6;
+          const x = f.pos.x + Math.cos(a) * r, z = f.pos.z + Math.sin(a) * r;
+          if (!world.blocked(x, z, 0.4)) { ai.goal = { x, z }; break; }
+        }
+      }
+      ai.t = 2;
+    }
+  }
+}
+
+function physics(dt) {
+  for (const f of figures) {
+    if (f.sitting) continue;
+    // saut
+    if (f.pos.y > 0 || f.vy > 0) {
+      f.vy -= GRAV * dt; f.pos.y += f.vy * dt;
+      if (f.pos.y <= 0) { f.pos.y = 0; f.vy = 0; }
+    }
+    world.collide(f.pos, f.radius);
+  }
+  // les figurines se poussent entre elles
+  for (let i = 0; i < figures.length; i++) for (let j = i + 1; j < figures.length; j++) {
+    const a = figures[i], b = figures[j];
+    if (a.sitting || b.sitting) continue;
+    const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz), m = a.radius + b.radius;
+    if (d < m && d > 1e-5) {
+      const push = (m - d) / 2, nx = dx / d, nz = dz / d;
+      const wa = a === player ? 0.3 : 1, wb = b === player ? 0.3 : 1;
+      a.pos.x -= nx * push * wa; a.pos.z -= nz * push * wa; b.pos.x += nx * push * wb; b.pos.z += nz * push * wb;
+    }
+  }
+}
+
+function updateCamera(dt) {
+  if (!editing) {
+    if (input.pressed('rotL')) cam.yawGoal -= Math.PI / 2;
+    if (input.pressed('rotR')) cam.yawGoal += Math.PI / 2;
+    if (input.pressed('zoomIn')) cam.viewGoal = Math.max(4, cam.viewGoal - 1.5);
+    if (input.pressed('zoomOut')) cam.viewGoal = Math.min(18, cam.viewGoal + 1.5);
+    const z = input.takeZoom();
+    if (z) cam.viewGoal = THREE.MathUtils.clamp(cam.viewGoal + z * 0.8, 4, 18);
+  } else input.takeZoom();
+  cam.yaw += (cam.yawGoal - cam.yaw) * Math.min(1, dt * 10);
+  const goalH = editing ? (location.hash.includes('close') ? 1.4 : 2.4) : cam.viewGoal;
+  cam.viewH += (goalH - cam.viewH) * Math.min(1, dt * 8);
+  const tgt = editing ? editing.fig.pos : player ? player.pos : new THREE.Vector3();
+  const fy = editing ? 0.7 : 0.5;
+  const desired = new THREE.Vector3(tgt.x, fy + (editing ? 0 : Math.min(tgt.y, 1) * 0.3), tgt.z);
+  if (editing && innerWidth > innerHeight) { // decaler la figurine a gauche du panneau
+    desired.x += Math.cos(cam.yaw) * cam.viewH * 0.32 * innerWidth / innerHeight * 0.5;
+    desired.z -= Math.sin(cam.yaw) * cam.viewH * 0.32 * innerWidth / innerHeight * 0.5;
+  } else if (editing) desired.y -= cam.viewH * 0.22;
+  cam.focus.lerp(desired, Math.min(1, dt * 7));
+
+  const aspect = innerWidth / innerHeight;
+  camera.top = cam.viewH / 2; camera.bottom = -cam.viewH / 2;
+  camera.left = -cam.viewH * aspect / 2; camera.right = cam.viewH * aspect / 2;
+  camera.updateProjectionMatrix();
+
+  // position camera + accrochage a la grille de pixels (evite le scintillement en mouvement)
+  const dir = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
+  camera.position.copy(cam.focus).addScaledVector(dir, cam.dist);
+  camera.lookAt(cam.focus);
+  if (pixel.enabled && Math.abs(cam.yawGoal - cam.yaw) < 0.001) {
+    camera.updateMatrixWorld();
+    const texel = cam.viewH / pixel.h;
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    const pr = camera.position.dot(right), pu = camera.position.dot(up);
+    camera.position.addScaledVector(right, Math.round(pr / texel) * texel - pr).addScaledVector(up, Math.round(pu / texel) * texel - pu);
+  }
+  camera.updateMatrixWorld();
+
+  // l'ombre suit la camera
+  sun.target.position.set(Math.round(cam.focus.x), 0, Math.round(cam.focus.z));
+  sun.position.copy(sun.target.position).add(new THREE.Vector3(-8, 20, 10));
+}
+
+// ----------------------------------------------------------------------------- boucle
+const timer = new THREE.Timer();
+let saveT = 0, lastDevice = '';
+function frame(t) {
+  requestAnimationFrame(frame);
+  timer.update(t);
+  const dt = Math.min(timer.getDelta(), 1 / 20);
+  input.menu = !!editing;
+  document.body.classList.toggle('editing', !!editing);
+  input.typing = creator.typing;
+  input.update(dt);
+
+  if (input.lastDevice !== lastDevice) {
+    lastDevice = input.lastDevice;
+    document.body.dataset.device = lastDevice;
+    if (editing) creator.setHelp(lastDevice);
+  }
+
+  if (editing) {
+    creator.handle(input);
+    if (editing) {
+      const f = editing.fig;
+      if (!location.hash.includes('still')) f.targetHeading = f.heading + dt * 0.9 * (input.held('rotL') ? -3 : 1);
+    }
+  } else if (player) {
+    if (input.pressed('creator')) openCreator('new');
+    else if (input.pressed('edit')) openCreator('edit');
+    if (input.pressed('spawn')) spawnRandom();
+    if (input.pressed('next')) nextFigure();
+    if (input.pressed('pixel')) cyclePixel();
+    if (!editing) updatePlayer(player, dt);
+  }
+  for (const f of figures) if (f !== player && f !== editing?.fig) updateNPC(f, dt);
+  physics(dt);
+  for (const f of figures) f.update(dt);
+
+  if (player && !editing) {
+    marker.visible = true;
+    marker.position.set(player.pos.x, player.pos.y + 1.55 + Math.sin(t / 250) * 0.05 + (player.look.hat === 'haut' ? 0.2 : 0), player.pos.z);
+    marker.rotation.y += dt * 2;
+  } else marker.visible = false;
+
+  updateCamera(dt);
+  pixel.render(scene, camera);
+
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) hud.toast.classList.remove('on'); }
+  saveT += dt;
+  if (saveT > 4) { saveT = 0; if (!editing) save(); }
+}
+
+// ----------------------------------------------------------------------------- demarrage
+(async () => {
+  await loadFigureAsset('assets/figure.glb');
+  if (!loadSave()) {
+    player = addFigure({ ...DEFAULT_LOOK }, 0, 6.5);
+    player.heading = player.targetHeading = Math.PI / 4;
+    for (let i = 0; i < 9; i++) addFigure(randomLook(), ...freeSpot(0, 0, 11));
+  }
+  hud.name.textContent = player.look.name;
+  cam.focus.copy(player.pos);
+  document.body.classList.add('ready');
+  requestAnimationFrame(frame);
+  save();
+  if (location.hash.startsWith('#creator')) openCreator('edit');
+  window.game = { figures, world, cam, openCreator, spawnRandom };
+})();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

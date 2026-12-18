@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#9fd3f2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Olibimticy">
+  <title>Olibimticy</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "./lib/three/three.module.js", "three/addons/": "./lib/three/addons/" } }
+  </script>
+</head>
+<body data-device="keyboard">
+  <canvas id="game"></canvas>
+
+  <div id="loading">Olibimticy<small>chargement…</small></div>
+
+  <header id="hud">
+    <div id="who"><span class="lbl">Tu joues</span> <b id="who-name">…</b></div>
+    <div class="hud-btns">
+      <button data-hud="edit" title="Modifier (M)">Modifier</button>
+      <button data-hud="new" title="Nouvelle figurine (C)">+ Figurine</button>
+      <button data-hud="spawn" title="Figurine au hasard (N)">Hasard</button>
+      <button data-hud="next" title="Changer de figurine (Tab)">Suivante</button>
+      <button data-hud="pixel" id="pixel-btn" title="Filtre pixel (P)">Pixel</button>
+      <button data-hud="help" title="Commandes">?</button>
+    </div>
+  </header>
+
+  <div id="toast"></div>
+
+  <!-- tactile -->
+  <div id="stick-zone"></div>
+  <div id="stick"><div id="stick-knob"></div></div>
+  <div id="touch-buttons">
+    <button data-act="jump" class="big">Saut</button>
+    <button data-act="run" data-toggle>Courir</button>
+    <button data-act="wave">Coucou</button>
+    <button data-act="sit">Assis</button>
+    <button data-act="rotL" class="small">&lt;</button>
+    <button data-act="rotR" class="small">&gt;</button>
+  </div>
+
+  <section id="creator"></section>
+
+  <div id="help">
+    <div class="help-box">
+      <h2>Commandes</h2>
+      <table>
+        <tr><th></th><th>Clavier</th><th>Manette</th><th>Tactile</th></tr>
+        <tr><td>Marcher</td><td>ZQSD / WASD / fleches</td><td>Stick gauche</td><td>Joystick (moitie gauche)</td></tr>
+        <tr><td>Courir</td><td>Maj</td><td>B ou RT</td><td>Courir</td></tr>
+        <tr><td>Sauter</td><td>Espace</td><td>A</td><td>Saut</td></tr>
+        <tr><td>Coucou</td><td>F</td><td>X</td><td>Coucou</td></tr>
+        <tr><td>S'asseoir (banc)</td><td>X</td><td>LT</td><td>Assis</td></tr>
+        <tr><td>Tourner la vue</td><td>R / E</td><td>LB / RB</td><td>&lt; &gt;</td></tr>
+        <tr><td>Zoom</td><td>molette, + / -</td><td>stick droit</td><td>pincer</td></tr>
+        <tr><td>Changer de figurine</td><td>Tab ou clic</td><td>Y</td><td>toucher la figurine</td></tr>
+        <tr><td>Nouvelle figurine</td><td>C</td><td>Start</td><td>+ Figurine</td></tr>
+        <tr><td>Modifier la figurine</td><td>M</td><td>clic stick droit</td><td>Modifier</td></tr>
+        <tr><td>Figurine au hasard</td><td>N</td><td>Select</td><td>Hasard</td></tr>
+        <tr><td>Filtre pixel</td><td>P</td><td>clic stick gauche</td><td>Pixel</td></tr>
+      </table>
+      <p>Toucher pour fermer</p>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

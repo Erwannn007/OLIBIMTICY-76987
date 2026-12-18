@@ -1,1 +1,37 @@
-# OLIBIMTICY-76987
+# OLIBIMTICY
+
+Jeu de figurines jouet en vue isométrique, rendu pixel art. Tourne dans le navigateur (PC et mobile, installable en PWA) et se joue au clavier, à la manette ou au tactile.
+
+**Jouer :** https://erwannn007.github.io/OLIBIMTICY-76987/
+
+## V1
+- Figurine originale modélisée en code dans Blender (`tools/blender/build_figure.py`) : tête, cou, col, torse, hanches, jambes, chaussures, bras, poignets, mains en C.
+- Squelette : `root > hips > spine > head / arm.L > hand.L / arm.R > hand.R`, `hips > leg.L / leg.R`. Les pièces sont rigides, comme un vrai jouet.
+- Animations : Idle, Walk, Run, Wave, Jump, Sit.
+- 8 coiffures, 5 chapeaux, jupe, 6 yeux, 5 bouches, 3 barbes, 8 motifs de haut, 6 peaux, couleurs libres. Le visage et le motif du haut sont dessinés en canvas, ce qui donne une infinité de combinaisons.
+- Filtre pixel art maison (`src/pixel.js`) : rendu basse résolution, contour par profondeur, couleurs quantifiées, tramage Bayer, caméra calée sur la grille de pixels.
+- Ville générée : place, fontaine, maisons, parcs, bancs (on peut s'y asseoir), lampadaires.
+- Créer, modifier, supprimer ou générer au hasard autant de figurines que tu veux et contrôler n'importe laquelle. Tout est sauvegardé dans le navigateur.
+
+## Commandes
+| | Clavier | Manette | Tactile |
+|---|---|---|---|
+| Marcher / courir | ZQSD·WASD·flèches / Maj | stick gauche / B ou RT | joystick / Courir |
+| Sauter · Coucou · S'asseoir | Espace · F · X | A · X · LT | boutons |
+| Tourner la vue · zoom | R / E · molette | LB / RB · stick droit | < > · pincer |
+| Changer de figurine | Tab ou clic dessus | Y | toucher la figurine |
+| Nouvelle · Modifier · Hasard | C · M · N | Start · R3 · Select | boutons du haut |
+| Filtre pixel | P | L3 | Pixel |
+
+## Modifier la figurine (Blender 5.x)
+```bash
+blender --background --factory-startup --python tools/blender/build_figure.py -- assets/figure.glb /tmp/figure.blend
+blender -b /tmp/figure.blend --python tools/blender/render_preview.py -- /tmp/prev court casquette Walk 6   # 4 vues de contrôle
+```
+Pour ajouter une coiffure ou un chapeau, crée un objet `Hair_<id>` ou `Hat_<id>` dans le script, puis ajoute `<id>` dans `src/look.js`.
+
+## Dev local
+`python3 -m http.server 8642` puis ouvre http://127.0.0.1:8642/ (`#creator-still-nopix-close` ouvre le créateur en gros plan, sans filtre).
+Pense à changer `VERSION` dans `sw.js` à chaque mise en ligne.
+
+three.js r187 (MIT) est copié dans `lib/three`.
