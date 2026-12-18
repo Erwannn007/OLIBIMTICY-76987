@@ -1,5 +1,5 @@
 // Cache hors-ligne. Changer VERSION a chaque mise en ligne pour forcer la mise a jour.
-const VERSION = 'olibimticy-v12';
+const VERSION = 'olibimticy-v13';
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'assets/figure.glb',
   'src/main.js', 'src/figure.js', 'src/look.js', 'src/world.js', 'src/input.js', 'src/pixel.js', 'src/creator.js', 'src/studio.js', 'src/anims.js',

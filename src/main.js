@@ -112,6 +112,8 @@ const creator = new Creator($('#creator'), {
   thumbs,
   onChange: (look) => studio.setLook(look),
   onView: (v) => studio.setView(v),
+  // apercu de la course choisie (onglet Style) ; null = retour au repos
+  onPreview: (name) => { const f = studio.fig; if (!f) return; f.oneShot = null; f.play(name ? (f.actions[name] ? name : 'Run') : 'Idle', 0.2, true); },
   onHD: (hd) => { studioHD = hd; resize(false); },
   onDone: (look) => {
     let { fig, mode } = editing; editing = null;
@@ -272,14 +274,14 @@ function updatePlayer(f, dt) {
   if (mv.m > 0.05) {
     steer(f, dx, dz, speed, dt);
     f.emoting = null;
-    if (f.oneShot && f.oneShot !== 'Jump') { f.oneShot = null; f.play(running ? 'Run' : 'Walk', 0.15, true); }
+    if (f.oneShot && f.oneShot !== 'Jump') { f.oneShot = null; f.play(running ? f.runName() : 'Walk', 0.15, true); }
   }
   const grounded = f.pos.y <= 0.0001;
-  if (grounded && !(f.emoting && mv.m <= 0.05)) f.play(mv.m > 0.05 ? (running ? 'Run' : 'Walk') : 'Idle');
+  if (grounded && !(f.emoting && mv.m <= 0.05)) f.play(mv.m > 0.05 ? (running ? f.runName() : 'Walk') : 'Idle');
   // gestes : barre ouverte avec B ou le bouton Gestes, puis 1..9 (ou clic sur le geste)
   if (input.pressed('gestures')) toggleGestureBar();
   if (gestureBarOpen()) for (let i = 1; i <= 9; i++) if (input.pressed('g' + i) && GESTURES[i - 1] && grounded) f.gesture(GESTURES[i - 1].name);
-  const walkAct = f.actions.Walk, runAct = f.actions.Run;
+  const walkAct = f.actions.Walk, runAct = f.actions[f.runName()];
   if (walkAct) walkAct.timeScale = THREE.MathUtils.clamp(speed / WALK, 0.5, 1.4);
   if (runAct) runAct.timeScale = THREE.MathUtils.clamp(speed / RUN * 1.2, 0.6, 1.3);
   if (input.pressed('jump') && grounded) { f.vy = JUMP_V; f.playOnce('Jump'); }

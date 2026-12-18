@@ -1,13 +1,14 @@
 // Une figurine : clone du modele Blender (assets/figure.glb) + apparence + animations.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { drawFace, drawTorso, registerParts } from './look.js';
+import { drawFace, drawTorso, registerParts, registerRuns } from './look.js';
 import { loadAnims, buildClip, BUILTIN } from './anims.js';
 
 let TEMPLATE = null;
 let CLIPS = [];
 export let HIPS_REST = null;
 export let GESTURES = [];
+export let RUN_STYLES = [];   // types de course faits dans l'editeur (choisis dans le createur, onglet Style)
 
 export async function loadFigureAsset(url) {
   const gltf = await new GLTFLoader().loadAsync(url);
@@ -15,8 +16,11 @@ export async function loadFigureAsset(url) {
   CLIPS = gltf.animations;
   // animations faites dans l'editeur (#anim) : gestes du joueur
   HIPS_REST = TEMPLATE.getObjectByName('hips').position.clone();
-  GESTURES = loadAnims().filter((a) => !BUILTIN.includes(a.name) && a.keys.length);
-  for (const a of GESTURES) { CLIPS.push(buildClip(a, HIPS_REST)); if (!a.loop) ONCE.add(a.name); }
+  const custom = loadAnims().filter((a) => !BUILTIN.includes(a.name) && a.keys.length);
+  GESTURES = custom.filter((a) => !a.run);
+  RUN_STYLES = custom.filter((a) => a.run);
+  registerRuns(RUN_STYLES.map((a) => a.name));
+  for (const a of custom) { CLIPS.push(buildClip(a, HIPS_REST)); if (!a.loop && !a.run) ONCE.add(a.name); }
   // les pieces presentes dans le GLB (y compris importees depuis des STL) apparaissent dans le createur
   const ids = { Hair: new Set(), Hat: new Set(), Beard: new Set() };
   TEMPLATE.traverse((o) => { const m = o.isMesh && o.name.match(/^(Hair|Hat|Beard)_([a-z0-9]+)/); if (m) ids[m[1]].add(m[2]); });
@@ -352,6 +356,9 @@ export class Figure {
     if (this.current) next.crossFadeFrom(this.current, fade, false);
     this.current = next;
   }
+
+  // animation de course de cette figurine (choisie dans le createur), « Run » du jeu par defaut
+  runName() { return this.look?.run && this.actions[this.look.run] ? this.look.run : 'Run'; }
 
   // geste fait dans l'editeur : une fois, ou en boucle jusqu'au prochain deplacement
   gesture(name) {

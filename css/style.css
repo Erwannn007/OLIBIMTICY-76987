@@ -227,3 +227,22 @@ body.editing #gestures { display: none; }
 #arm-tuner .ed-resets button { padding: 4px 8px; font-size: 12px; }
 #arm-tuner .ed-resets label { display: flex; gap: 4px; align-items: center; }
 #arm-tuner .ed-resets select { font: inherit; font-size: 12px; border: 3px solid var(--ink); }
+#ed-brush { position: fixed; display: none; border: 2px solid #ffd84a; border-radius: 50%; pointer-events: none; z-index: 14; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+#arm-tuner .ed-mini { padding: 4px 6px; font-size: 11px; }
+#arm-tuner .ed-seg button { flex: 1; }
+#arm-tuner .ed-seg button.on, #arm-tuner [data-tool].on, #arm-tuner [data-a=xray].on { background: var(--accent); }
+#arm-tuner .ed-pgrp summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: .75; padding: 2px 0; }
+#arm-tuner .ed-prow { display: flex; align-items: center; gap: 6px; padding: 3px 4px; cursor: pointer; font-size: 13px; border: 2px solid transparent; }
+#arm-tuner .ed-prow:hover { background: #eef6ff; }
+#arm-tuner .ed-prow.on { background: #d9e6ff; border-color: #2a64ff; }
+#arm-tuner .ed-prow.gone span { text-decoration: line-through; opacity: .6; }
+#arm-tuner .ed-prow input { width: 18px; height: 18px; margin: 0; accent-color: #2a64ff; }
+#arm-tuner .ed-eye { padding: 0 4px; font-size: 13px; box-shadow: none; border-width: 2px; min-width: 28px; }
+#arm-tuner .ed-plist { max-height: 34vh; overflow-y: auto; border: 2px solid rgba(42,33,64,.2); padding: 4px; }
+#arm-tuner .ed-fine summary, #arm-tuner .ed-more summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: .75; }
+#arm-tuner .ed-more { border-top: 2px dashed rgba(42,33,64,.25); padding-top: 6px; }
+#arm-tuner .ed-more > * + * { margin-top: 6px; }
+#arm-tuner .ed-brush { display: grid; grid-template-columns: 9em 1fr 3em; align-items: center; gap: 6px; font-size: 12px; }
+#arm-tuner .ed-body * { flex-shrink: 0; }
+#arm-tuner .ed-zero { font-weight: 700; }
+.st-anim { font-size: 34px; line-height: 1.4; }

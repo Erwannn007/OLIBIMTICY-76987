@@ -1,7 +1,7 @@
 // Interface du createur : onglets par categorie, vignettes 3D, nuancier + couleur libre.
 // Tactile/souris : on touche. Clavier : fleches (choisir), Tab (onglet), Entree (valider), Echap (annuler), G (hasard), V (vue).
 // Manette : croix/stick (choisir), LB/RB (onglet), A (ligne suivante), Start (valider), B (annuler), Y (hasard), X (vue), stick droit (tourner).
-import { SKINS, HAIR_COLORS, CLOTH, HAIRS, HATS, EYES, BEARDS, PATTERNS, LEGWEAR, randomLook } from './look.js';
+import { SKINS, HAIR_COLORS, CLOTH, HAIRS, HATS, EYES, BEARDS, PATTERNS, LEGWEAR, RUNS, randomLook } from './look.js';
 
 const CATS = [
   { id: 'visage', label: 'Visage', view: 'head', rows: [
@@ -27,11 +27,14 @@ const CATS = [
     { key: 'pants', label: 'Couleur', colors: CLOTH },
     { key: 'shoes', label: 'Chaussures', colors: CLOTH },
   ] },
+  { id: 'style', label: 'Style', view: 'body', rows: [
+    { key: 'run', label: 'Course (avec Maj)', opts: RUNS, view: 'body', anim: true },
+  ] },
 ];
 
 export class Creator {
-  constructor(root, { onChange, onDone, onCancel, onDelete, onView, onHD, thumbs }) {
-    Object.assign(this, { root, onChange, onDone, onCancel, onDelete, onView, onHD, thumbs });
+  constructor(root, { onChange, onDone, onCancel, onDelete, onView, onHD, onPreview, thumbs }) {
+    Object.assign(this, { root, onChange, onDone, onCancel, onDelete, onView, onHD, onPreview, thumbs });
     this.open = false; this.cat = 0; this.row = 0; this.look = null; this.view = 'body';
     root.innerHTML = `
       <div class="st-drag"></div>
@@ -110,6 +113,10 @@ export class Creator {
     this.tabsEl.children[this.cat].scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this.setView(CATS[this.cat].view);
     this.build();
+    // onglet Style : la figurine montre sa course (et revient au repos quand on quitte l'onglet)
+    const style = CATS[this.cat].id === 'style';
+    if (style) this.onPreview?.(this.look.run || 'Run'); else if (this.wasStyle) this.onPreview?.(null);
+    this.wasStyle = style;
   }
   setView(v) {
     this.view = v;
@@ -143,7 +150,7 @@ export class Creator {
         for (const [id, label] of row.opts) {
           const b = document.createElement('button');
           b.className = 'st-opt'; b.dataset.val = id;
-          b.innerHTML = `<img alt=""><span>${label}</span>`;
+          b.innerHTML = row.anim ? `<span class="st-anim">🏃</span><span>${label}</span>` : `<img alt=""><span>${label}</span>`;
           b.onclick = () => { this.row = ri; this.set(row.key, id); };
           grid.appendChild(b);
         }
@@ -158,7 +165,7 @@ export class Creator {
 
   loadThumbs() {
     CATS[this.cat].rows.forEach((row, ri) => {
-      if (!row.opts) return;
+      if (!row.opts || row.anim) return;
       for (const b of this.rowEls[ri].querySelectorAll('.st-opt')) {
         const look = { ...this.look, [row.key]: b.dataset.val, name: '' };
         if (row.key === 'hair' || row.key === 'beard' || row.key === 'eyes') look.hat = 'none';
@@ -188,6 +195,7 @@ export class Creator {
     const colorChange = this.look[key] !== val && /^#/.test(val);
     this.look[key] = val;
     this.onChange(this.look);
+    if (key === 'run') this.onPreview?.(val);
     this.mark();
     // les vignettes dependent des couleurs (peau, cheveux...) : on les refait
     if (colorChange) this.loadThumbs();

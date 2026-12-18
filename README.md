@@ -40,9 +40,10 @@ Ouvre le jeu avec `#edit` (`#arms`, `#hair` et `#anim` ouvrent directement l'ong
 - **Pièces** : clic sur la figurine ou dans la liste (Ctrl/Maj = plusieurs). Position, rotation, taille, largeur/hauteur/profondeur, épaisseur. Masquer (vue), isoler, retirer du jeu.
   Mode **Bouts de pièce** : rectangle dans la vue (Maj ajoute, Alt enlève), clic = morceau relié, puis déplacer / tourner / étirer / gonfler / supprimer ce bout.
 - **Bras** : bras et mains.
-- **Anim** : gestes. Clés multi-sélection, glisser, copier/coller, supprimer ; clic sur la figurine = articulation.
-- Commun : Ctrl+Z / Ctrl+Y (annuler / rétablir), « Réinitialiser… » (sélection, onglet, tout), « Copier tout » → une ligne `OLIBIMTICY {"bras","pieces","bouts","anims"}`.
-- Intégrer la ligne : `bras` → `ARM_DEFAULTS`, `pieces` → `PART_DEFAULTS`, `bouts` → `EDIT_DEFAULTS` (`src/figure.js`), `anims` → `SAVED_ANIMS` (`src/anims.js`).
+- **Anim** : gestes, et types de course (case « type de course » : choisi dans le créateur, onglet Style, joué avec Maj). Clés multi-sélection, glisser, copier/coller, supprimer ; clic sur la figurine = articulation.
+- Commun : Ctrl+Z / Ctrl+Y (annuler / rétablir), « ↺ Tout remettre à zéro » (= réglage validé), Rayons X.
+- Deux copies pour Claude : onglet Anim → « Copier les animations » = `ANIMS [...]` → `SAVED_ANIMS` (`src/anims.js`) ;
+  « Plus » → « Copier pièces, bouts et bras » = `OLIBIMTICY {"bras","pieces","bouts"}` → `ARM_DEFAULTS`, `PART_DEFAULTS`, `EDIT_DEFAULTS` (`src/figure.js`).
   Les bouts visent des numéros de sommets : à refaire si `assets/figure.glb` est reconstruit.
 
 ## Dev local

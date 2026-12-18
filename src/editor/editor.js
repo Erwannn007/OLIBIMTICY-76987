@@ -1,12 +1,15 @@
 // Editeur unique (ouvrir le jeu avec #edit ; #arms, #hair et #anim ouvrent directement le bon onglet).
 // Onglets : Pieces (pieces entieres et bouts de pieces), Bras, Anim. Annuler / retablir communs a tout l'editeur.
-// Tout est enregistre sur l'appareil (localStorage) ; « Copier tout » donne une ligne OLIBIMTICY {...} a integrer au code.
+// Tout est enregistre sur l'appareil (localStorage). Pour Claude, deux copies separees :
+//   onglet Anim -> « Copier les animations » = ANIMS [...] ; « Plus » -> « Copier pieces, bouts et bras » = OLIBIMTICY {...}
 import * as THREE from 'three';
 import { STORE_KEYS, ARM_TUNE, ARM_ZERO, PART_ZERO, EDITS, partTune, reloadStores, PIECE_MESHES } from '../figure.js';
 import { BUILTIN, loadAnims } from '../anims.js';
 import { piecesMode } from './mode-pieces.js';
 import { armsMode } from './mode-arms.js';
 import { animMode } from './mode-anim.js';
+import { Gizmo } from './gizmo.js';
+import { setTint, setXray, xrayOn } from './tint.js';
 
 const ANIM_KEY = 'olibimticy.anims';
 const KEYS = [STORE_KEYS.arms, STORE_KEYS.parts, STORE_KEYS.edits, ANIM_KEY];
@@ -28,25 +31,28 @@ export function openEditor({ studio, creator, toggleHD, start = 'pieces' }) {
     <div class="ed-head"><h2>Éditeur</h2>
       <div class="ed-tabs"><button data-mode="pieces">Pièces</button><button data-mode="arms">Bras</button><button data-mode="anim">Anim</button></div></div>
     <div class="at-row ed-tools">
-      <button data-a="undo" title="Ctrl+Z">↶ Annuler</button><button data-a="redo" title="Ctrl+Maj+Z ou Ctrl+Y">↷ Rétablir</button>
-      <button data-a="copy" class="primary">Copier tout</button>
+      <button data-a="undo" title="Ctrl+Z">↶ Annuler</button><button data-a="redo" title="Ctrl+Y">↷ Rétablir</button>
+      <button data-a="xray" title="X : voir à travers les autres pièces">Rayons X</button>
+      <button data-reset="all" class="danger ed-zero" title="Pièces, bouts, bras et animations reviennent au réglage validé (Ctrl+Z pour revenir)">↺ Tout remettre à zéro</button>
+      ${ANGLES.slice(0, 4).map(([n], i) => `<button data-yaw="${i}" class="ed-mini">${n}</button>`).join('')}
     </div>
-    <div class="at-row ed-tools ed-resets"><b>↺ Réinitialiser</b>
-      <button data-reset="sel">la sélection</button><button data-reset="mode">tout l'onglet</button><button data-reset="all" title="pièces, bouts et bras (pas les animations)">tout</button>
-      <label>vers <select class="ed-to"><option value="saved">le réglage validé</option><option value="zero">zéro (modèle d'origine)</option></select></label>
-    </div>
-    <details class="ed-view"><summary>Vue et couleurs</summary>
-      <div class="at-row">${ANGLES.map(([n], i) => `<button data-yaw="${i}">${n}</button>`).join('')}
-        <button data-v="head">Zoom tête</button><button data-v="body">Corps</button><button data-a="hd">HD / Pixel</button></div>
+    <details class="ed-more"><summary>Plus : réinitialiser, vue, couleurs, copier</summary>
+      <div class="at-row"><button data-reset="sel">↺ Remettre seulement la sélection au réglage validé</button></div>
+      <div class="at-row"><button data-yaw="4">Dessus</button><button data-v="head">Zoom tête</button><button data-v="body">Corps</button><button data-a="hd">HD / Pixel</button></div>
       <div class="at-row at-colors">${COLORS.map(([k, n]) => `<label class="at-color"><input type="color" data-c="${k}"><span>${n}</span></label>`).join('')}
         <button data-a="contrast">Contraste</button><button data-a="colreset">Couleurs d'origine</button></div>
+      <div class="at-row"><button data-a="copy" class="primary">Copier pièces, bouts et bras (pour Claude)</button></div>
+      <textarea readonly rows="2" class="ed-out"></textarea>
     </details>
     <div class="ed-body"></div>
-    <textarea readonly rows="2" class="ed-out"></textarea>
     <p class="ed-help"></p>`;
   document.body.appendChild(el);
   const $ = (s) => el.querySelector(s);
   const box = document.createElement('div'); box.id = 'ed-box'; document.body.appendChild(box);
+  const ring = document.createElement('div'); ring.id = 'ed-brush'; document.body.appendChild(ring);
+  const gizmo = new Gizmo(studio.scene, studio.camera);
+  setTint([], { root: fig.root });
+  (function loop() { gizmo.update(); requestAnimationFrame(loop); })();
 
   // ---------------------------------------------------------------- historique (annuler / retablir)
   const snap = () => JSON.stringify(KEYS.map((k) => localStorage.getItem(k)));
@@ -79,8 +85,13 @@ export function openEditor({ studio, creator, toggleHD, start = 'pieces' }) {
       for (const k of Object.keys(PART_ZERO)) if (T[k] !== PART_ZERO[k]) d[k] = T[k];
       if (Object.keys(d).length) pieces[key] = d;
     }
-    const anims = loadAnims().filter((a) => !BUILTIN.includes(a.name));
-    return 'OLIBIMTICY ' + JSON.stringify({ bras, pieces, bouts: EDITS, anims });
+    return 'OLIBIMTICY ' + JSON.stringify({ bras, pieces, bouts: EDITS });
+  }
+  const exportAnims = () => 'ANIMS ' + JSON.stringify(loadAnims().filter((a) => !BUILTIN.includes(a.name)));
+  // copie dans le presse-papiers (et dans la zone de texte, pour copier a la main si besoin)
+  function copyText(text, what) {
+    const out = $('.ed-out'); out.value = text; out.select();
+    (navigator.clipboard?.writeText(text) || Promise.reject()).then(() => toast(`${what} copiées !`), () => { document.execCommand('copy'); toast(`${what} copiées !`); });
   }
   function refreshOut() { $('.ed-out').value = exportAll(); }
 
@@ -111,7 +122,7 @@ export function openEditor({ studio, creator, toggleHD, start = 'pieces' }) {
   // action ponctuelle (bouton, touche) : une etape d'historique a elle seule
   function commit() { clearTimeout(timer); timer = 0; const s = snap(); if (s !== hist[pos]) { hist.splice(pos + 1); hist.push(s); pos = hist.length - 1; } refreshOut(); }
   let mode = null;
-  const ctx = { studio, creator, fig, changed, commit, toast, showLook, el };
+  const ctx = { studio, creator, fig, changed, commit, toast, showLook, el, gizmo, copyAnims: () => copyText(exportAnims(), 'Animations') };
   const modes = { pieces: piecesMode(ctx), arms: armsMode(ctx), anim: animMode(ctx) };
   function setMode(id) {
     if (mode) mode.hide?.();
@@ -135,22 +146,21 @@ export function openEditor({ studio, creator, toggleHD, start = 'pieces' }) {
     if (a === 'undo') undo();
     if (a === 'redo') redo();
     if (a === 'hd') toggleHD();
+    if (a === 'xray') { setXray(!xrayOn()); b.classList.toggle('on', xrayOn()); }
     if (a === 'contrast') { cols = { ...CONTRAST }; paint(); }
     if (a === 'colreset') { cols = orig(); paint(); }
-    if (a === 'copy') {
-      refreshOut(); const out = $('.ed-out'); out.select();
-      (navigator.clipboard?.writeText(out.value) || Promise.reject()).then(() => toast('Copié !'), () => { document.execCommand('copy'); toast('Copié !'); });
-    }
+    if (a === 'copy') copyText(exportAll(), 'Pièces, bouts et bras');
   });
-  // reinitialiser : vers le reglage valide (celui du code) ou vers zero (modele d'origine, sans aucun reglage)
+  // reinitialiser : le « zero » est le reglage valide (celui qui est dans le jeu)
   function reset(what) {
-    const to = $('.ed-to').value, before = exportAll();
-    if (what === 'sel') mode.resetSelection?.(to);
-    if (what === 'mode') mode.resetMode?.(to);
-    if (what === 'all') { for (const id of ['pieces', 'arms']) modes[id].resetMode(to); mode.reload?.(); }
+    const before = exportAll() + exportAnims();
+    if (what === 'sel') mode.resetSelection?.('saved');
+    if (what === 'all') {
+      for (const k of KEYS) localStorage.removeItem(k);
+      reloadStores(); for (const m of Object.values(modes)) m.reload?.();
+    }
     commit();
-    const where = to === 'zero' ? 'à zéro' : 'au réglage validé';
-    toast(exportAll() === before ? `Rien n'a changé : c'était déjà ${where}` : `Remis ${where} (Ctrl+Z pour revenir)`);
+    toast(exportAll() + exportAnims() === before ? 'Rien n\'a changé : tout était déjà au réglage validé' : 'Tout est revenu au réglage validé (Ctrl+Z pour revenir)');
   }
   for (const ev of ['pointerdown', 'wheel', 'touchstart']) el.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
 
@@ -162,37 +172,60 @@ export function openEditor({ studio, creator, toggleHD, start = 'pieces' }) {
     if (mod && k === 'z' && !field) { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (mod && k === 'y' && !field) { e.preventDefault(); redo(); return; }
     if (field) return;
+    if (k === 'x' && !mod) { setXray(!xrayOn()); $('[data-a=xray]').classList.toggle('on', xrayOn()); e.preventDefault(); return; }
     if (mode.onKey?.(e)) { e.preventDefault(); commit(); }
   }, true);
 
-  // ---------------------------------------------------------------- souris dans la vue 3D : clic = choisir, glisser = rectangle
+  // ---------------------------------------------------------------- souris dans la vue 3D
+  // fleches = deplacer ; pinceau / rectangle selon l'onglet ; clic court = choisir ; sinon glisser = tourner la vue
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  let down = null;
+  let down = null, hoverT = 0;
   const inView = (e) => e.target.classList?.contains('st-drag') || e.target.id === 'game';
+  const hitAt = (x, y) => {
+    ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, studio.camera);
+    return ray.intersectObject(fig.root, true).find((h) => {
+      if (!h.object.isMesh || h.object.userData.editorHelper) return false;
+      let o = h.object; while (o) { if (!o.visible) return false; o = o.parent; } return true;
+    }) || null;
+  };
   addEventListener('pointerdown', (e) => {
     if (!inView(e) || e.button !== 0) return;
-    down = { x: e.clientX, y: e.clientY, box: !!mode.wantsBox?.(e) };
-    if (down.box) { e.stopPropagation(); e.preventDefault(); }   // pas de rotation pendant un rectangle
+    if (gizmo.down(e.clientX, e.clientY)) { down = { gizmo: true }; e.stopPropagation(); e.preventDefault(); return; }
+    const tool = mode.dragTool?.(e);
+    down = { x: e.clientX, y: e.clientY, tool };
+    if (tool) { e.stopPropagation(); e.preventDefault(); }
+    if (tool === 'brush') mode.onBrush(e.clientX, e.clientY, e, true);
   }, true);
   addEventListener('pointermove', (e) => {
-    if (!down?.box) return;
-    const x0 = Math.min(down.x, e.clientX), y0 = Math.min(down.y, e.clientY);
-    Object.assign(box.style, { display: 'block', left: x0 + 'px', top: y0 + 'px', width: Math.abs(e.clientX - down.x) + 'px', height: Math.abs(e.clientY - down.y) + 'px' });
+    const r = mode.brushRadius?.() || 0;
+    if (r && inView(e)) Object.assign(ring.style, { display: 'block', left: e.clientX - r + 'px', top: e.clientY - r + 'px', width: 2 * r + 'px', height: 2 * r + 'px' });
+    else ring.style.display = 'none';
+    if (down?.gizmo) { gizmo.move(e.clientX, e.clientY); return; }
+    if (!down) {
+      gizmo.move(e.clientX, e.clientY);
+      // survol (au plus 20 fois par seconde)
+      const now = performance.now();
+      if (inView(e) && now - hoverT > 50) { hoverT = now; mode.onHover?.(gizmo.hover >= 0 ? null : hitAt(e.clientX, e.clientY)); }
+      return;
+    }
+    if (down.tool === 'brush') { mode.onBrush(e.clientX, e.clientY, e, false); return; }
+    if (down.tool === 'box') {
+      const x0 = Math.min(down.x, e.clientX), y0 = Math.min(down.y, e.clientY);
+      Object.assign(box.style, { display: 'block', left: x0 + 'px', top: y0 + 'px', width: Math.abs(e.clientX - down.x) + 'px', height: Math.abs(e.clientY - down.y) + 'px' });
+    }
   }, true);
   addEventListener('pointerup', (e) => {
     if (!down) return;
-    const d = Math.hypot(e.clientX - down.x, e.clientY - down.y), wasBox = down.box, s = down;
-    down = null; box.style.display = 'none';
-    if (d < 5) {
-      ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-      ray.setFromCamera(ndc, studio.camera);
-      const hit = ray.intersectObject(fig.root, true).find((h) => {
-        let o = h.object; while (o) { if (!o.visible) return false; o = o.parent; } return h.object.isMesh;
-      });
-      mode.onPick?.(hit || null, e);
-    } else if (wasBox) {
-      mode.onBox?.({ x0: Math.min(s.x, e.clientX), y0: Math.min(s.y, e.clientY), x1: Math.max(s.x, e.clientX), y1: Math.max(s.y, e.clientY) }, e);
+    const s = down; down = null; box.style.display = 'none';
+    if (s.gizmo) { gizmo.up(); return; }
+    const d = Math.hypot(e.clientX - s.x, e.clientY - s.y);
+    if (s.tool === 'brush') { mode.onBrushEnd?.(); return; }
+    if (s.tool === 'box' && d >= 5) {
+      mode.onBox({ x0: Math.min(s.x, e.clientX), y0: Math.min(s.y, e.clientY), x1: Math.max(s.x, e.clientX), y1: Math.max(s.y, e.clientY) }, e);
+      return;
     }
+    if (d < 5) mode.onPick?.(hitAt(e.clientX, e.clientY), e);
   }, true);
 
   paint();

@@ -10,7 +10,7 @@ const R = THREE.MathUtils.radToDeg;
 const esc = (s) => String(s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 const round = (v, n = 2) => +(+v).toFixed(n);
 
-export function animMode({ fig, changed, toast }) {
+export function animMode({ fig, changed, toast, copyAnims }) {
   let list = loadAnims();
   if (!list.length) list.push(newAnim('Geste'));
   let ai = 0, active = null, bone = 'armR', time = 0, playing = false, action = null, clip = null, clipboard = null, shown = false;
@@ -31,6 +31,7 @@ export function animMode({ fig, changed, toast }) {
       <label>Durée (s) <input class="a-dur" type="number" min="0.1" max="20" step="0.05"></label>
       <label><input class="a-stretch" type="checkbox"> étirer les clés</label>
       <label><input class="a-loop" type="checkbox"> en boucle</label>
+      <label title="Choisie dans le créateur (onglet Style) et jouée quand on court avec Maj, au lieu d'être un geste"><input class="a-run" type="checkbox"> type de course</label>
       <label>Mouvement <select class="a-ease"><option value="doux">doux</option><option value="lineaire">linéaire</option></select></label>
     </div>
     <h3>Timeline</h3>
@@ -56,7 +57,8 @@ export function animMode({ fig, changed, toast }) {
       <button data-a="posezero">Pose entière à zéro</button>
       <button data-a="mirLR">Copier G → D (miroir)</button>
       <button data-a="mirRL">Copier D → G (miroir)</button>
-    </div>`;
+    </div>
+    <div class="at-row"><button data-a="copyanims" class="primary">Copier les animations (pour Claude)</button></div>`;
   const $ = (s) => root.querySelector(s);
   const scrub = $('.a-scrub'), sliders = $('.at-sliders'), keysEl = $('.at-keys');
 
@@ -81,12 +83,12 @@ export function animMode({ fig, changed, toast }) {
 
   // ---------------------------------------------------------------- interface
   function drawList() {
-    $('.a-list').innerHTML = list.map((a, i) => `<option value="${i}">${esc(a.name)}${a.loop ? ' ↻' : ''}</option>`).join('');
+    $('.a-list').innerHTML = list.map((a, i) => `<option value="${i}">${esc(a.name)}${a.run ? ' 🏃' : a.loop ? ' ↻' : ''}</option>`).join('');
     $('.a-list').value = ai;
     $('.a-from').innerHTML = `<option value="">Copier depuis…</option>${BUILTIN.map((n) => `<option value="b:${n}">${n} (jeu)</option>`).join('')}${list.map((a, i) => `<option value="l:${i}">${esc(a.name)}</option>`).join('')}`;
   }
   function drawFields() {
-    $('.a-name').value = A().name; $('.a-dur').value = A().dur; $('.a-loop').checked = A().loop; $('.a-ease').value = A().ease;
+    $('.a-name').value = A().name; $('.a-dur').value = A().dur; $('.a-loop').checked = A().loop; $('.a-ease').value = A().ease; $('.a-run').checked = !!A().run;
     scrub.max = A().dur;
   }
   function drawKeys() {
@@ -220,6 +222,8 @@ export function animMode({ fig, changed, toast }) {
     A().dur = d; drawFields(); drawKeys(); rebuild(); seek($('.a-stretch').checked ? time * k : time);
   };
   $('.a-loop').onchange = () => { A().loop = $('.a-loop').checked; drawList(); rebuild(); };
+  // une course tourne en boucle
+  $('.a-run').onchange = () => { A().run = $('.a-run').checked; if (A().run) { A().loop = true; $('.a-loop').checked = true; } drawList(); rebuild(); };
   $('.a-ease').onchange = () => { A().ease = $('.a-ease').value; rebuild(); };
   scrub.oninput = () => { setPlaying(false); seek(+scrub.value); };
   $('.a-kt').onchange = () => { active.t = round(THREE.MathUtils.clamp(+$('.a-kt').value || 0, 0, A().dur), 3); drawKeys(); rebuild(); seek(active.t); };
@@ -243,6 +247,7 @@ export function animMode({ fig, changed, toast }) {
       if (same) { pick(same, false); return; }
       const k = poseKey(t); A().keys.push(k); pick(k, false); rebuild();
     }
+    if (a === 'copyanims') copyAnims();
     if (a === 'selall') { sel = new Set(A().keys); drawKeys(); drawBone(); }
     if (a === 'delkey') deleteKeys();
     if (a === 'copykeys') copyKeys();

@@ -18,6 +18,9 @@ export const EYES = [['simples', 'Simples'], ['cils', 'Cils'], ['lunettes', 'Lun
 export const BEARDS = [['none', 'Aucune'], ['moustache', 'Moustache'], ['barbe', 'Barbe'], ['bouc', 'Bouc']];
 export const PATTERNS = [['uni', 'Uni'], ['rayures', 'Rayures'], ['boutons', 'Boutons'], ['cravate', 'Cravate'],
   ['veste', 'Veste'], ['salopette', 'Salopette'], ['etoile', 'Etoile'], ['ceinture', 'Ceinture']];
+// types de course : « Run » du jeu + ceux faits dans l'editeur (#edit, onglet Anim, case « type de course »)
+export const RUNS = [['Run', 'Classique']];
+export function registerRuns(names) { for (const n of names) if (!RUNS.some((r) => r[0] === n)) RUNS.push([n, n.charAt(0).toUpperCase() + n.slice(1)]); }
 export const LEGWEAR = [['pantalon', 'Pantalon'], ['bottes', 'Bottes'], ['jupe', 'Jupe']];
 
 // ajoute au catalogue les pieces trouvees dans le GLB (ex. coiffures importees depuis des STL)
@@ -63,7 +66,7 @@ export function randomLook() {
 export const DEFAULT_LOOK = {
   name: 'Toi', skin: '#efb48e', hair: 'classique', hairColor: '#3b1c0c', hat: 'none', hatColor: '#d8302b',
   eyes: 'simples', beard: 'none', shirt: '#f2f2f2', pattern: 'uni', shirt2: '#2c63c9',
-  legwear: 'pantalon', pants: '#f2f2f2', shoes: '#f2f2f2',
+  legwear: 'pantalon', pants: '#f2f2f2', shoes: '#f2f2f2', run: 'Run',
 };
 
 // ----------------------------------------------------------------------------- textures canvas
