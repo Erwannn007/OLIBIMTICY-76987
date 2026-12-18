@@ -49,7 +49,7 @@ def mat(name, rgb):
 SKIN = (0.93, 0.62, 0.45)
 mat("Skin", SKIN); mat("Head", SKIN); mat("Hair", (0.25, 0.10, 0.04))
 mat("Shirt", (0.92, 0.92, 0.92)); mat("Torso", (0.92, 0.92, 0.92)); mat("Pants", (0.9, 0.9, 0.9))
-mat("Shoes", (0.95, 0.95, 0.95)); mat("Hat", (0.8, 0.15, 0.1)); mat("Skirt", (0.6, 0.2, 0.5))
+mat("Shoes", (0.95, 0.95, 0.95)); mat("Hat", (0.8, 0.15, 0.1)); mat("Skirt", (0.6, 0.2, 0.5)); mat("Ink", (0.16, 0.09, 0.05))
 
 # ----------------------------------------------------------------------------- mesh helpers
 def make_obj(name, bm, material, smooth=True, uv=None):
@@ -421,8 +421,19 @@ if os.path.exists(os.path.join(EASY_DIR, "Body_V2.stl")):
         bpy.data.objects.remove(ob, do_unlink=True)
     JOINTS = easy_body.build(EASY_DIR, MATS, cyl_uv, PARTS, col)
     print("EASY JOINTS", JOINTS)
+    # les jambes ont ete remontees sous le torse : on redescend toute la figurine pour que les pieds touchent le sol
+    DROP = JOINTS["ground"]
 
 import_external()
+
+if JOINTS:
+    for ob, b in PARTS:
+        ob.location.z -= DROP
+    bpy.context.view_layer.update()
+    def _d(p): return (p[0], p[1], p[2] - DROP)
+    for k in ("head", "spine", "arm", "hand"):
+        JOINTS[k] = _d(JOINTS[k])
+    JOINTS["legs"] = {s_: _d(p) for s_, p in JOINTS["legs"].items()}
 
 # ----------------------------------------------------------------------------- squelette
 arm_data = bpy.data.armatures.new("Rig")

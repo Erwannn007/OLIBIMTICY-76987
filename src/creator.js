@@ -1,13 +1,12 @@
 // Interface du createur : onglets par categorie, vignettes 3D, nuancier + couleur libre.
 // Tactile/souris : on touche. Clavier : fleches (choisir), Tab (onglet), Entree (valider), Echap (annuler), G (hasard), V (vue).
 // Manette : croix/stick (choisir), LB/RB (onglet), A (ligne suivante), Start (valider), B (annuler), Y (hasard), X (vue), stick droit (tourner).
-import { SKINS, HAIR_COLORS, CLOTH, HAIRS, HATS, EYES, MOUTHS, BEARDS, PATTERNS, LEGWEAR, randomLook } from './look.js';
+import { SKINS, HAIR_COLORS, CLOTH, HAIRS, HATS, EYES, BEARDS, PATTERNS, LEGWEAR, randomLook } from './look.js';
 
 const CATS = [
   { id: 'visage', label: 'Visage', view: 'head', rows: [
     { key: 'skin', label: 'Peau', colors: SKINS },
     { key: 'eyes', label: 'Yeux', opts: EYES, view: 'head' },
-    { key: 'mouth', label: 'Bouche', opts: MOUTHS, view: 'head' },
     { key: 'beard', label: 'Barbe', opts: BEARDS, view: 'head' },
   ] },
   { id: 'cheveux', label: 'Cheveux', view: 'head', rows: [
@@ -162,7 +161,7 @@ export class Creator {
       if (!row.opts) return;
       for (const b of this.rowEls[ri].querySelectorAll('.st-opt')) {
         const look = { ...this.look, [row.key]: b.dataset.val, name: '' };
-        if (row.key === 'hair' || row.key === 'beard' || row.key === 'eyes' || row.key === 'mouth') look.hat = 'none';
+        if (row.key === 'hair' || row.key === 'beard' || row.key === 'eyes') look.hat = 'none';
         const img = b.querySelector('img');
         this.thumbs.request(look, row.view, (url) => { img.src = url; });
       }

@@ -24,8 +24,8 @@ export const TOON = (() => {
   return t;
 })();
 
-const CATEGORY = { Skin: 'skin', Head: 'head', Hair: 'hair', Shirt: 'shirt', Torso: 'torso', Pants: 'pants', Shoes: 'shoes', Hat: 'hat', Skirt: 'skirt' };
-export const FIG_SCALE = 1.3; // taille de la figurine dans la ville
+const CATEGORY = { Skin: 'skin', Head: 'head', Hair: 'hair', Shirt: 'shirt', Torso: 'torso', Pants: 'pants', Shoes: 'shoes', Hat: 'hat', Skirt: 'skirt', Ink: 'ink' };
+export const FIG_SCALE = 1.45; // taille de la figurine dans la ville
 const ONCE = new Set(['Wave', 'Jump']);
 
 export class Figure {
@@ -45,6 +45,7 @@ export class Figure {
     this.mats = {
       skin: toon(), head: toon({ map: this.faceTex }), hair: toon(), shirt: toon(), torso: toon({ map: this.torsoTex }),
       pants: toon(), shoes: toon(), hat: toon(), skirt: toon(),
+      ink: toon({ color: 0x2a1a10 }), // yeux + sourire sculptes
     };
     this.hairs = {}; this.hats = {}; this.beards = {};
     const groups = { Hair: this.hairs, Hat: this.hats, Beard: this.beards };

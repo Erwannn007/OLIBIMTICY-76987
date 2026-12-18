@@ -1,6 +1,6 @@
 {
-  "hair/classique.stl": { "real": true },
-  "hair/perruque.stl": { "real": true, "rot": [0, 180, 0] },
-  "hair/frange.stl": { "real": true, "rot": [180, 0, 0] },
+  "hair/classique.stl": { "real": true, "gap_mm": 0.8 },
+  "hair/perruque.stl": { "real": true, "rot": [0, 180, 0], "gap_mm": 0.8 },
+  "hair/frange.stl": { "real": true, "rot": [180, 0, 0], "gap_mm": 0.8 },
   "hair/lisse.stl": { "real": true }
 }

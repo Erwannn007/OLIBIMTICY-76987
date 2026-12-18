@@ -14,8 +14,7 @@ export const HATS = [
   ['none', 'Aucun'], ['casquette', 'Casquette'], ['haut', 'Haut-de-forme'], ['cowboy', 'Cowboy'],
   ['casque', 'Casque'], ['bonnet', 'Bonnet'],
 ];
-export const EYES = [['points', 'Points'], ['ovales', 'Ovales'], ['joie', 'Rieurs'], ['cils', 'Cils'], ['lunettes', 'Lunettes'], ['soleil', 'Soleil']];
-export const MOUTHS = [['sourire', 'Sourire'], ['grand', 'Grand sourire'], ['neutre', 'Neutre'], ['o', 'Surpris'], ['moue', 'Moue']];
+export const EYES = [['simples', 'Simples'], ['cils', 'Cils'], ['lunettes', 'Lunettes'], ['soleil', 'Soleil']];
 export const BEARDS = [['none', 'Aucune'], ['moustache', 'Moustache'], ['barbe', 'Barbe'], ['bouc', 'Bouc']];
 export const PATTERNS = [['uni', 'Uni'], ['rayures', 'Rayures'], ['boutons', 'Boutons'], ['cravate', 'Cravate'],
   ['veste', 'Veste'], ['salopette', 'Salopette'], ['etoile', 'Etoile'], ['ceinture', 'Ceinture']];
@@ -50,8 +49,7 @@ export function randomLook() {
     hairColor: pick(HAIR_COLORS.slice(0, 8)) ,
     hat: Math.random() < 0.3 ? id(HATS.slice(1)) : 'none',
     hatColor: pick(CLOTH),
-    eyes: Math.random() < 0.6 ? 'points' : id(EYES),
-    mouth: Math.random() < 0.6 ? 'sourire' : id(MOUTHS),
+    eyes: Math.random() < 0.7 ? 'simples' : id(EYES),
     beard: !long && Math.random() < 0.25 ? id(BEARDS.slice(1)) : 'none',
     shirt: pick(CLOTH),
     pattern: Math.random() < 0.35 ? 'uni' : id(PATTERNS),
@@ -64,17 +62,17 @@ export function randomLook() {
 
 export const DEFAULT_LOOK = {
   name: 'Toi', skin: '#efb48e', hair: 'classique', hairColor: '#3b1c0c', hat: 'none', hatColor: '#d8302b',
-  eyes: 'points', mouth: 'sourire', beard: 'none', shirt: '#f2f2f2', pattern: 'uni', shirt2: '#2c63c9',
+  eyes: 'simples', beard: 'none', shirt: '#f2f2f2', pattern: 'uni', shirt2: '#2c63c9',
   legwear: 'pantalon', pants: '#f2f2f2', shoes: '#f2f2f2',
 };
 
 // ----------------------------------------------------------------------------- textures canvas
 // Tete : UV cylindrique, u=0.5 = face avant, haut du canvas = haut de la tete (flipY=false).
+// Yeux sculptes de Head_V2 dans cette texture : sortie "FACE UV" de tools/blender/easy_body.py.
 const FW = 512, FH = 160;
-const HEAD_Z0 = 0.735, HEAD_Z1 = 0.935, HEAD_CIRC = 2 * Math.PI * 0.106;
-const fy = (z) => (1 - (z - HEAD_Z0) / (HEAD_Z1 - HEAD_Z0)) * FH; // z monde -> y canvas
-const fx = (dx) => FW / 2 + (dx / HEAD_CIRC) * FW;                // distance sur la surface -> x canvas
-const PX = FW / HEAD_CIRC * 0.001; // pixels canvas par mm
+const EYE_DU = 0.0665, EYE_V = 0.408;
+const MMX = FW / (2 * Math.PI * 8.5); // pixels canvas par mm reel de la piece (tour de tete ~ 8.5 mm de rayon)
+const MMY = FH / 13.2;                // hauteur de la tete texturee ~ 13.2 mm
 
 function shade(hex, k) {
   const n = parseInt(hex.slice(1), 16);
@@ -89,48 +87,39 @@ export function drawFace(canvas, look) {
   const c = canvas.getContext('2d');
   c.fillStyle = look.skin;
   c.fillRect(0, 0, FW, FH);
-  const ink = '#3a2214';
-  const eyeY = fy(0.832), eyeDX = 0.033, mouthY = fy(0.787);
-  c.fillStyle = ink; c.strokeStyle = ink; c.lineCap = 'round';
-  const dot = (x, y, rx, ry) => { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill(); };
+  // les yeux et le sourire sont sculptes dans la tete (Easy body) et peints par le materiau "encre" :
+  // le canvas ne dessine que les accessoires, centres sur les yeux sculptes
+  const eyeY = EYE_V * FH;
+  const ink = '#2a1a10';
+  c.strokeStyle = ink; c.lineCap = 'round';
+  const ring = (x, rx, ry) => { c.beginPath(); c.ellipse(x, eyeY, rx * MMX, ry * MMY, 0, 0, Math.PI * 2); c.stroke(); };
   for (const s of [-1, 1]) {
-    const x = fx(s * eyeDX);
+    const x = (0.5 + s * EYE_DU) * FW;
     switch (look.eyes) {
-      case 'ovales': dot(x, eyeY, 8 * PX, 14 * PX); break;
-      case 'joie':
-        c.lineWidth = 5 * PX; c.beginPath(); c.arc(x, eyeY + 4 * PX, 9 * PX, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); break;
       case 'cils':
-        dot(x, eyeY, 10 * PX, 10 * PX);
-        c.lineWidth = 3 * PX; c.beginPath(); c.moveTo(x + s * 7 * PX, eyeY - 7 * PX); c.lineTo(x + s * 15 * PX, eyeY - 14 * PX); c.stroke();
+        c.lineWidth = 0.35 * MMX;
+        for (const k of [0, 1]) {
+          c.beginPath(); c.moveTo(x + s * (0.6 + 0.5 * k) * MMX, eyeY - (1.1 - 0.15 * k) * MMY);
+          c.lineTo(x + s * (1.3 + 0.6 * k) * MMX, eyeY - (1.9 - 0.3 * k) * MMY); c.stroke();
+        }
         break;
       case 'lunettes':
-        dot(x, eyeY, 8 * PX, 8 * PX);
-        c.lineWidth = 3.5 * PX; c.beginPath(); c.arc(x, eyeY, 17 * PX, 0, Math.PI * 2); c.stroke();
-        c.beginPath(); c.moveTo(x + s * 17 * PX, eyeY); c.lineTo(x + s * 80 * PX, eyeY - 4 * PX); c.stroke();
+        c.lineWidth = 0.4 * MMX; ring(x, 2.0, 1.9);
+        c.beginPath(); c.moveTo(x + s * 2.0 * MMX, eyeY); c.lineTo(x + s * 9 * MMX, eyeY - 0.3 * MMY); c.stroke();
         break;
       case 'soleil':
-        c.fillStyle = '#15151c'; c.beginPath(); c.roundRect(x - 19 * PX, eyeY - 12 * PX, 38 * PX, 24 * PX, 8 * PX); c.fill();
-        c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(x - 12 * PX, eyeY - 7 * PX, 8 * PX, 5 * PX);
-        c.fillStyle = '#15151c'; c.fillRect(Math.min(x, fx(0)), eyeY - 8 * PX, Math.abs(x - fx(0)), 4 * PX);
-        c.lineWidth = 3.5 * PX; c.beginPath(); c.moveTo(x + s * 19 * PX, eyeY - 4 * PX); c.lineTo(x + s * 80 * PX, eyeY - 6 * PX); c.stroke();
-        c.fillStyle = ink;
+        c.fillStyle = '#15151c'; c.beginPath();
+        c.roundRect(x - 2.1 * MMX, eyeY - 1.6 * MMY, 4.2 * MMX, 3.2 * MMY, 0.9 * MMX); c.fill();
+        c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(x - 1.3 * MMX, eyeY - 1.0 * MMY, 0.9 * MMX, 0.5 * MMY);
+        c.strokeStyle = '#15151c'; c.lineWidth = 0.4 * MMX;
+        c.beginPath(); c.moveTo(x + s * 2.1 * MMX, eyeY - 0.5 * MMY); c.lineTo(x + s * 9 * MMX, eyeY - 0.7 * MMY); c.stroke();
+        c.strokeStyle = ink;
         break;
-      default: dot(x, eyeY, 12 * PX, 12 * PX);
     }
   }
-  if (look.eyes === 'lunettes') { c.lineWidth = 3.5 * PX; c.beginPath(); c.moveTo(fx(-0.017), eyeY); c.lineTo(fx(0.017), eyeY); c.stroke(); }
-
-  c.fillStyle = ink; c.strokeStyle = ink;
-  const mx = fx(0);
-  c.lineWidth = 6 * PX;
-  switch (look.mouth) {
-    case 'grand':
-      c.beginPath(); c.moveTo(mx - 22 * PX, mouthY - 6 * PX); c.quadraticCurveTo(mx, mouthY + 26 * PX, mx + 22 * PX, mouthY - 6 * PX);
-      c.closePath(); c.fill(); break;
-    case 'neutre': c.beginPath(); c.moveTo(mx - 13 * PX, mouthY); c.lineTo(mx + 13 * PX, mouthY); c.stroke(); break;
-    case 'o': dot(mx, mouthY, 7 * PX, 9 * PX); break;
-    case 'moue': c.beginPath(); c.arc(mx, mouthY + 14 * PX, 14 * PX, Math.PI * 1.2, Math.PI * 1.8); c.stroke(); break;
-    default: c.beginPath(); c.arc(mx, mouthY - 12 * PX, 17 * PX, Math.PI * 0.2, Math.PI * 0.8); c.stroke();
+  if (look.eyes === 'lunettes' || look.eyes === 'soleil') {
+    c.strokeStyle = look.eyes === 'soleil' ? '#15151c' : ink;
+    c.beginPath(); c.moveTo((0.5 - EYE_DU) * FW + 2 * MMX, eyeY - 0.3 * MMY); c.lineTo((0.5 + EYE_DU) * FW - 2 * MMX, eyeY - 0.3 * MMY); c.stroke();
   }
   return canvas;
 }
