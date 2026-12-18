@@ -2,14 +2,21 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { drawFace, drawTorso, registerParts } from './look.js';
+import { loadAnims, buildClip, BUILTIN } from './anims.js';
 
 let TEMPLATE = null;
 let CLIPS = [];
+export let HIPS_REST = null;
+export let GESTURES = [];
 
 export async function loadFigureAsset(url) {
   const gltf = await new GLTFLoader().loadAsync(url);
   TEMPLATE = gltf.scene;
   CLIPS = gltf.animations;
+  // animations faites dans l'editeur (#anim) : gestes du joueur
+  HIPS_REST = TEMPLATE.getObjectByName('hips').position.clone();
+  GESTURES = loadAnims().filter((a) => !BUILTIN.includes(a.name) && a.keys.length);
+  for (const a of GESTURES) { CLIPS.push(buildClip(a, HIPS_REST)); if (!a.loop) ONCE.add(a.name); }
   // les pieces presentes dans le GLB (y compris importees depuis des STL) apparaissent dans le createur
   const ids = { Hair: new Set(), Hat: new Set(), Beard: new Set() };
   TEMPLATE.traverse((o) => { const m = o.isMesh && o.name.match(/^(Hair|Hat|Beard)_([a-z0-9]+)/); if (m) ids[m[1]].add(m[2]); });
@@ -37,7 +44,7 @@ export const TOON = (() => {
 const CATEGORY = { Skin: 'skin', Head: 'head', Hair: 'hair', Shirt: 'shirt', Torso: 'torso', Pants: 'pants', Shoes: 'shoes', Hat: 'hat', Skirt: 'skirt', Ink: 'ink' };
 const FIG_HEIGHT = 1.18;   // hauteur de la figurine dans la ville (unites du monde)
 export let FIG_SCALE = 1.3; // recalcule au chargement du modele
-const ONCE = new Set(['Wave', 'Jump']);
+export const ONCE = new Set(['Wave', 'Jump']);
 
 // ----------------------------------------------------------------------------- reglage des bras (#arms)
 // Decalages ajoutes par-dessus le modele et les animations. Distances en millièmes d'unite du modele
@@ -262,6 +269,13 @@ export class Figure {
     next.reset().setEffectiveWeight(1).play();
     if (this.current) next.crossFadeFrom(this.current, fade, false);
     this.current = next;
+  }
+
+  // geste fait dans l'editeur : une fois, ou en boucle jusqu'au prochain deplacement
+  gesture(name) {
+    const g = GESTURES.find((a) => a.name === name);
+    if (!g) return;
+    if (g.loop) { this.oneShot = null; this.emoting = name; this.play(name, 0.2, true); } else { this.emoting = null; this.playOnce(name); }
   }
 
   playOnce(name) {

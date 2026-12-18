@@ -6,7 +6,8 @@ const KEYS = {
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump', KeyF: 'wave', KeyX: 'sit',
   Tab: 'next', KeyE: 'rotR', KeyR: 'rotL', KeyC: 'creator', KeyN: 'spawn', KeyM: 'edit',
-  Equal: 'zoomIn', NumpadAdd: 'zoomIn', Minus: 'zoomOut', NumpadSubtract: 'zoomOut', Digit6: 'zoomOut',
+  Equal: 'zoomIn', NumpadAdd: 'zoomIn', Minus: 'zoomOut', NumpadSubtract: 'zoomOut', KeyB: 'gestures',
+  Digit1: 'g1', Digit2: 'g2', Digit3: 'g3', Digit4: 'g4', Digit5: 'g5', Digit6: 'g6', Digit7: 'g7', Digit8: 'g8', Digit9: 'g9',
   KeyP: 'pixel', KeyV: 'view', PageUp: 'catPrev', PageDown: 'catNext', Enter: 'ok', NumpadEnter: 'ok', Escape: 'back', Backspace: 'back', KeyG: 'random',
 };
 // mapping manette standard

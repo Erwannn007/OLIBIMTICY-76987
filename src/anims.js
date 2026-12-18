@@ -1,0 +1,102 @@
+// Animations faites a la main dans l'editeur (#anim) : format, sauvegarde et conversion en AnimationClip three.js.
+//
+// Une animation : { name, dur (s), loop (bool), ease ('doux' | 'lineaire'), keys: [{ t, r: { os: [x, y, z] }, p: [y, z] }] }
+//   r = rotations en degres dans le repere du parent (X = bascule, Y = tourner, Z = pencher)
+//   p = decalage du bassin en milliemes (monter / avancer)
+import * as THREE from 'three';
+
+export const BONES = [
+  ['hips', 'Bassin'], ['spine', 'Torse'], ['head', 'Tête'],
+  ['armL', 'Bras G'], ['armR', 'Bras D'], ['handL', 'Main G'], ['handR', 'Main D'],
+  ['legL', 'Jambe G'], ['legR', 'Jambe D'],
+];
+export const MIRROR = { armL: 'armR', armR: 'armL', handL: 'handR', handR: 'handL', legL: 'legR', legR: 'legL' };
+export const BUILTIN = ['Idle', 'Walk', 'Run', 'Wave', 'Jump', 'Sit'];
+
+// animations validees (ligne ANIMS collee telle quelle)
+export const SAVED_ANIMS = [{"name":"salut","dur":5,"loop":false,"ease":"lineaire","keys":[{"t":0,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[0,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[0,0,0],"legR":[0,0,0]},"p":[0,0]},{"t":1.32,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[-165,0,0],"handL":[0,0,0],"handR":[0,106,0],"legL":[0,0,0],"legR":[0,0,0]},"p":[0,0]},{"t":1.74,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[-165,0,0],"handL":[0,0,0],"handR":[-180,147,-180],"legL":[0,0,0],"legR":[0,0,0]},"p":[0,0]},{"t":1.85,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[-165,0,-5],"handL":[0,0,0],"handR":[0,0,0],"legL":[0,0,0],"legR":[0,0,0]},"p":[0,0]},{"t":2.49,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[-165,0,0],"handL":[0,0,0],"handR":[0,33,0],"legL":[0,0,0],"legR":[0,0,0]},"p":[0,0]},{"t":2.96,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[-165,0,8],"handL":[0,0,0],"handR":[0,60.8,0],"legL":[0,0,0],"legR":[0,0,0]},"p":[0,0]},{"t":3.55,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[-165,0,0],"handL":[0,0,0],"handR":[0,100,0],"legL":[0,0,0],"legR":[0,0,0]},"p":[0,0]},{"t":4.03,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[-165,0,-18],"handL":[0,0,0],"handR":[-180,80,-180],"legL":[0,0,0],"legR":[0,0,0]},"p":[0,0]},{"t":4.53,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[-165,0,8],"handL":[0,0,0],"handR":[-180,80,-180],"legL":[0,0,0],"legR":[0,0,0]},"p":[0,0]},{"t":5,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[0,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[0,0,0],"legR":[0,0,0]},"p":[0,0]}]}];
+
+const KEY = 'olibimticy.anims';
+// liste de travail : celle de l'appareil si elle existe (l'editeur l'enregistre), sinon les animations validees,
+// plus les validees que l'appareil ne connait pas encore
+export function loadAnims() {
+  const local = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (!local) return structuredClone(SAVED_ANIMS);
+  const gone = new Set(local.deleted || []);
+  const list = local.list;
+  for (const a of SAVED_ANIMS) if (!gone.has(a.name) && !list.some((b) => b.name === a.name)) list.push(structuredClone(a));
+  return list;
+}
+export function saveAnims(list, deleted = []) {
+  const prev = JSON.parse(localStorage.getItem(KEY) || 'null');
+  const del = new Set([...(prev?.deleted || []), ...deleted]);
+  for (const a of list) del.delete(a.name);
+  localStorage.setItem(KEY, JSON.stringify({ list, deleted: [...del] }));
+}
+
+export const emptyPose = () => ({ r: Object.fromEntries(BONES.map(([b]) => [b, [0, 0, 0]])), p: [0, 0] });
+export function newAnim(name) {
+  return { name, dur: 1, loop: false, ease: 'doux', keys: [{ t: 0, ...emptyPose() }, { t: 1, ...emptyPose() }] };
+}
+
+const ease = (k, mode) => (mode === 'lineaire' ? k : k * k * (3 - 2 * k));
+const D = THREE.MathUtils.degToRad;
+
+// pose interpolee a l'instant t (rotations en quaternions, bassin en vecteur)
+export function poseAt(anim, t) {
+  const keys = [...anim.keys].sort((a, b) => a.t - b.t);
+  if (anim.loop && keys.length && keys[keys.length - 1].t < anim.dur) keys.push({ ...keys[0], t: anim.dur });
+  let i = 0;
+  while (i < keys.length - 1 && keys[i + 1].t <= t) i++;
+  const a = keys[i], b = keys[Math.min(i + 1, keys.length - 1)];
+  const k = b.t > a.t ? ease(THREE.MathUtils.clamp((t - a.t) / (b.t - a.t), 0, 1), anim.ease) : 0;
+  const out = { q: {}, p: [0, 0] };
+  for (const [bone] of BONES) {
+    const ra = a.r[bone] || [0, 0, 0], rb = b.r[bone] || [0, 0, 0];
+    const qa = new THREE.Quaternion().setFromEuler(new THREE.Euler(D(ra[0]), D(ra[1]), D(ra[2])));
+    const qb = new THREE.Quaternion().setFromEuler(new THREE.Euler(D(rb[0]), D(rb[1]), D(rb[2])));
+    out.q[bone] = qa.slerp(qb, k);
+  }
+  const pa = a.p || [0, 0], pb = b.p || [0, 0];
+  out.p = [pa[0] + (pb[0] - pa[0]) * k, pa[1] + (pb[1] - pa[1]) * k];
+  return out;
+}
+
+// clip echantillonne a 30 images/s : toutes les articulations ont une piste, pour qu'aucune ne reste figee
+// dans la pose de l'animation precedente
+export function buildClip(anim, hipsRest) {
+  const n = Math.max(2, Math.round(anim.dur * 30) + 1);
+  const times = [], rot = Object.fromEntries(BONES.map(([b]) => [b, []])), pos = [];
+  for (let i = 0; i < n; i++) {
+    const t = (anim.dur * i) / (n - 1);
+    const P = poseAt(anim, t);
+    times.push(t);
+    for (const [b] of BONES) rot[b].push(...P.q[b].toArray());
+    pos.push(hipsRest.x, hipsRest.y + P.p[0] * 0.001, hipsRest.z + P.p[1] * 0.001);
+  }
+  const tracks = BONES.map(([b]) => new THREE.QuaternionKeyframeTrack(`${b}.quaternion`, times, rot[b]));
+  tracks.push(new THREE.VectorKeyframeTrack('hips.position', times, pos));
+  return new THREE.AnimationClip(anim.name, anim.dur, tracks);
+}
+
+// lit une animation du jeu (clip du GLB) et en fait des cles modifiables, une tous les `step` secondes
+export function clipToAnim(clip, name, hipsRest, step = 0.2) {
+  const it = {};
+  for (const tr of clip.tracks) it[tr.name] = tr.createInterpolant();
+  const n = Math.max(1, Math.round(clip.duration / step));
+  const keys = [];
+  for (let i = 0; i <= n; i++) {
+    const t = +((clip.duration * i) / n).toFixed(3);
+    const k = { t, ...emptyPose() };
+    for (const [b] of BONES) {
+      const f = it[`${b}.quaternion`];
+      if (!f) continue;
+      const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().fromArray(f.evaluate(t)));
+      k.r[b] = [e.x, e.y, e.z].map((v) => +THREE.MathUtils.radToDeg(v).toFixed(1));
+    }
+    const hp = it['hips.position'];
+    if (hp) { const v = hp.evaluate(t); k.p = [+((v[1] - hipsRest.y) * 1000).toFixed(1), +((v[2] - hipsRest.z) * 1000).toFixed(1)]; }
+    keys.push(k);
+  }
+  return { name, dur: +clip.duration.toFixed(3), loop: clip.name !== 'Wave' && clip.name !== 'Jump', ease: 'lineaire', keys };
+}

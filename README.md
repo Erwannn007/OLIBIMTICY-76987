@@ -38,6 +38,7 @@ Pour ajouter une coiffure ou un chapeau, crée un objet `Hair_<id>` ou `Hat_<id>
 ## Réglages à la main (bras, coiffures, chapeaux, barbes)
 - `#arms` : curseurs pour les bras et les mains. « Copier les valeurs » donne une ligne `BRAS {...}` à reporter dans `ARM_DEFAULTS` (`src/figure.js`).
 - `#hair` : curseurs par pièce (position, rotation, taille, largeur, hauteur, profondeur, épaisseur). « Copier toutes les valeurs » donne une ligne `CHEVEUX {...}` à reporter dans `PART_DEFAULTS` (`src/figure.js`). `KIND_DEFAULTS` donne la valeur de départ d'une nouvelle pièce d'une famille.
+- `#anim` : éditeur d'animations (timeline, clés, rotation de chaque articulation, bassin, miroir G/D, copie d'une animation du jeu). « Copier toutes les animations » donne une ligne `ANIMS [...]` à reporter dans `SAVED_ANIMS` (`src/anims.js`). Les gestes se jouent en jeu avec le bouton Gestes (ou B puis 1-9).
 - Après chaque nouvelle pièce : la régler avec `#hair`, coller la ligne, puis mettre en ligne.
 
 ## Dev local

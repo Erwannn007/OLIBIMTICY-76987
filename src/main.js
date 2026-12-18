@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Figure, loadFigureAsset } from './figure.js';
+import { Figure, loadFigureAsset, GESTURES } from './figure.js';
 import { World } from './world.js';
 import { Input } from './input.js';
 import { PixelPass } from './pixel.js';
@@ -172,8 +172,26 @@ for (const b of document.querySelectorAll('[data-hud]')) {
     else if (a === 'next') nextFigure();
     else if (a === 'pixel') cyclePixel();
     else if (a === 'help') $('#help').classList.toggle('open');
+    else if (a === 'gestures') toggleGestureBar();
   });
 }
+// barre des gestes (animations faites dans l'editeur #anim)
+const gestureBar = $('#gestures');
+const gestureBarOpen = () => gestureBar.classList.contains('open');
+function toggleGestureBar() {
+  if (!gestureBarOpen()) {
+    gestureBar.innerHTML = GESTURES.length
+      ? GESTURES.map((g, i) => `<button data-g="${i}"><small>${i + 1}</small> ${g.name.replace(/[<&]/g, '')}</button>`).join('')
+      : '<span>Aucun geste pour l\'instant : crée-en avec l\'éditeur (adresse du jeu + #anim)</span>';
+  }
+  gestureBar.classList.toggle('open');
+}
+gestureBar.addEventListener('pointerdown', (e) => e.stopPropagation());
+gestureBar.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const b = e.target.closest('[data-g]');
+  if (b && player && !player.sitting && player.pos.y <= 0.0001) player.gesture(GESTURES[+b.dataset.g].name);
+});
 $('#help').addEventListener('click', () => $('#help').classList.remove('open'));
 
 function cyclePixel() {
@@ -251,9 +269,16 @@ function updatePlayer(f, dt) {
   const dx = camRight.x * mv.x + camFwd.x * mv.y, dz = camRight.z * mv.x + camFwd.z * mv.y;
   const running = input.held('run');
   const speed = (running ? RUN : WALK) * Math.max(mv.m, mv.m > 0.05 ? 0.35 : 0);
-  if (mv.m > 0.05) { steer(f, dx, dz, speed, dt); if (f.oneShot === 'Wave') { f.oneShot = null; f.play(running ? 'Run' : 'Walk', 0.15, true); } }
+  if (mv.m > 0.05) {
+    steer(f, dx, dz, speed, dt);
+    f.emoting = null;
+    if (f.oneShot && f.oneShot !== 'Jump') { f.oneShot = null; f.play(running ? 'Run' : 'Walk', 0.15, true); }
+  }
   const grounded = f.pos.y <= 0.0001;
-  if (grounded) f.play(mv.m > 0.05 ? (running ? 'Run' : 'Walk') : 'Idle');
+  if (grounded && !(f.emoting && mv.m <= 0.05)) f.play(mv.m > 0.05 ? (running ? 'Run' : 'Walk') : 'Idle');
+  // gestes : barre ouverte avec B ou le bouton Gestes, puis 1..9 (ou clic sur le geste)
+  if (input.pressed('gestures')) toggleGestureBar();
+  if (gestureBarOpen()) for (let i = 1; i <= 9; i++) if (input.pressed('g' + i) && GESTURES[i - 1] && grounded) f.gesture(GESTURES[i - 1].name);
   const walkAct = f.actions.Walk, runAct = f.actions.Run;
   if (walkAct) walkAct.timeScale = THREE.MathUtils.clamp(speed / WALK, 0.5, 1.4);
   if (runAct) runAct.timeScale = THREE.MathUtils.clamp(speed / RUN * 1.2, 0.6, 1.3);
@@ -335,7 +360,8 @@ function updateCamera(dt) {
     if (input.pressed('rotL')) cam.yawGoal -= Math.PI / 2;
     if (input.pressed('rotR')) cam.yawGoal += Math.PI / 2;
     if (input.pressed('zoomIn')) cam.viewGoal = Math.max(4, cam.viewGoal - 1.5);
-    if (input.pressed('zoomOut')) cam.viewGoal = Math.min(18, cam.viewGoal + 1.5);
+    // sur clavier AZERTY, '-' est la touche 6 : elle zoome tant que la barre des gestes est fermee
+    if (input.pressed('zoomOut') || (!gestureBarOpen() && input.pressed('g6'))) cam.viewGoal = Math.min(18, cam.viewGoal + 1.5);
     const z = input.takeZoom();
     if (z) cam.viewGoal = THREE.MathUtils.clamp(cam.viewGoal + z * 0.8, 4, 18);
   }
@@ -447,6 +473,12 @@ function frame(t) {
     creator.setView('body');
     const { openArmTuner } = await import('./armtuner.js');
     openArmTuner({ studio, creator, toggleHD: () => { studioHD = !studioHD; resize(false); } });
+  }
+  // editeur d'animations : #anim
+  if (location.hash.includes('anim')) {
+    if (!editing) openCreator('edit');
+    const { openAnimTuner } = await import('./animtuner.js');
+    openAnimTuner({ studio, creator, toggleHD: () => { studioHD = !studioHD; resize(false); } });
   }
   // outil de reglage des coiffures / chapeaux / barbes : #hair
   if (location.hash.includes('hair')) {

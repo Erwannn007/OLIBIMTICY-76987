@@ -158,3 +158,37 @@ body.arms .st-panel, body.arms .st-turn { visibility: hidden; }
 #arm-tuner .at-pick { grid-template-columns: 4em 1fr; font-size: 14px; }
 #arm-tuner select { font: inherit; padding: 5px; border: 3px solid var(--ink); background: #fff; }
 #arm-tuner .at-check { display: flex; align-items: center; gap: 4px; font-size: 11px; grid-template-columns: none; }
+
+/* barre des gestes */
+#gestures {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + var(--safe-b)); z-index: 6; display: none;
+  flex-wrap: wrap; gap: 6px; justify-content: center; max-width: calc(100vw - 24px);
+  background: var(--paper); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 8px;
+}
+#gestures.open { display: flex; }
+#gestures button { padding: 6px 9px; font-size: 13px; }
+#gestures small { opacity: .55; }
+#gestures span { font-size: 12px; }
+body.editing #gestures { display: none; }
+@media (pointer: coarse) { #gestures { bottom: auto; top: calc(56px + var(--safe-t)); } }
+
+/* editeur d'animations (#anim) */
+#arm-tuner.anim label:not(.at-pick):not(.at-ktime) { grid-template-columns: 8.5em 1fr 4.2em; }
+#arm-tuner.anim .at-sliders input[type=number] { width: 100%; font: inherit; font-size: 12px; padding: 2px; }
+#arm-tuner .at-fields label { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+#arm-tuner .at-fields input:not([type=checkbox]), #arm-tuner .at-ktime input { width: 5.5em; font: inherit; padding: 3px; }
+#arm-tuner .at-fields .a-name { width: 10em; }
+#arm-tuner > * { flex-shrink: 0; }
+#arm-tuner .at-time { align-items: center; }
+#arm-tuner .at-time output { font-size: 14px; margin-left: auto; }
+#arm-tuner .a-scrub { width: 100%; margin: 0; }
+#arm-tuner .at-keys { position: relative; height: 40px; margin: 0 8px 4px; border-top: 3px solid var(--ink); }
+#arm-tuner .at-keys button {
+  cursor: ew-resize; touch-action: none;
+  position: absolute; top: 4px; transform: translateX(-50%); padding: 1px 3px; font-size: 13px; line-height: 1;
+  display: flex; flex-direction: column; align-items: center; box-shadow: 2px 2px 0 var(--ink);
+}
+#arm-tuner .at-keys button small { font-size: 9px; }
+#arm-tuner .at-keys button.on, #arm-tuner .at-bones button.on { background: var(--accent); }
+#arm-tuner .at-ktime { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+#arm-tuner select.a-from { font: inherit; font-size: 12px; border: 3px solid var(--ink); }
