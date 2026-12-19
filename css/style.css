@@ -246,3 +246,6 @@ body.editing #gestures { display: none; }
 #arm-tuner .ed-body * { flex-shrink: 0; }
 #arm-tuner .ed-zero { font-weight: 700; }
 .st-anim { font-size: 34px; line-height: 1.4; }
+
+/* note dans l editeur (onglets Arme / Anim) */
+#arm-tuner .ed-note { font-size: 12px; opacity: .8; margin: 6px 0; }

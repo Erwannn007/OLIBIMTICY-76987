@@ -6,6 +6,7 @@ posés sur la tête et ajoutés au créateur tout seuls. Le nom du fichier devie
 - `hair/`  : coiffures  (ex. `hair/boucles.stl`)
 - `hat/`   : chapeaux / casques
 - `beard/` : barbes / moustaches
+- `weapons/` : armes et objets tenus en main (ex. `weapons/epee.stl`) — formats acceptés : STL, OBJ, GLB/GLTF, FBX
 
 Une pièce mal tournée ou mal placée se corrige dans `parts.json` (degrés, unités du jeu ; la tête fait ~0.21 de large) :
 ```json

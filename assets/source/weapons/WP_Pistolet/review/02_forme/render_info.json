@@ -1,0 +1,47 @@
+{
+  "blend": "/Users/erwann-bogoss/PWA Iphone/playmobilcity2/repo/assets/source/weapons/WP_Pistolet/WP_Pistolet_master.blend",
+  "mode": "material",
+  "engine": "cycles",
+  "bbox_min": [
+    -0.01600000075995922,
+    -0.040645159780979156,
+    -0.02456575632095337
+  ],
+  "bbox_max": [
+    0.01600000075995922,
+    0.13533498346805573,
+    0.08084367215633392
+  ],
+  "size_xyz": [
+    0.03200000151991844,
+    0.17598015069961548,
+    0.10540942847728729
+  ],
+  "objects": [
+    "WP_Pistolet_Corps_LOD0"
+  ],
+  "renders": {
+    "threequarter": {
+      "file": "review/02_forme/material_threequarter.png",
+      "az_el_lens": [
+        35,
+        15,
+        50
+      ],
+      "distance": 0.29465009371698314
+    },
+    "ref": {
+      "file": "review/02_forme/material_ref.png",
+      "az_el_lens": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "distance": 4.016000000759959
+    },
+    "gameplay": {
+      "file": "review/02_forme/material_gameplay_32px.png",
+      "subject_px": 32
+    }
+  }
+}

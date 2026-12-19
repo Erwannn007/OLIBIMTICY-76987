@@ -1,0 +1,55 @@
+{
+  "blend": "/Users/erwann-bogoss/PWA Iphone/playmobilcity2/repo/assets/source/weapons/WP_Excalibur/WP_Excalibur_master.blend",
+  "mode": "material",
+  "engine": "cycles",
+  "bbox_min": [
+    -0.024102870374917984,
+    -0.08785884827375412,
+    -0.09641147404909134
+  ],
+  "bbox_max": [
+    0.024102870374917984,
+    0.0870078057050705,
+    0.5465909242630005
+  ],
+  "size_xyz": [
+    0.04820574074983597,
+    0.17486664652824402,
+    0.6430023908615112
+  ],
+  "objects": [
+    "WP_Excalibur_Lame_LOD0",
+    "WP_Excalibur_Arete_LOD0",
+    "WP_Excalibur_Garde_LOD0",
+    "WP_Excalibur_Gemme0_LOD0",
+    "WP_Excalibur_Gemme1_LOD0",
+    "WP_Excalibur_Gemme2_LOD0",
+    "WP_Excalibur_Losange_LOD0",
+    "WP_Excalibur_Poignee_LOD0",
+    "WP_Excalibur_Cristal_LOD0"
+  ],
+  "renders": {
+    "threequarter": {
+      "file": "review/02_forme/material_threequarter.png",
+      "az_el_lens": [
+        35,
+        15,
+        50
+      ],
+      "distance": 1.0871226435346113
+    },
+    "ref": {
+      "file": "review/02_forme/material_ref.png",
+      "az_el_lens": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "distance": 4.024102870374918
+    },
+    "gameplay": {
+      "file": "review/02_forme/material_gameplay_32px.png",
+      "subject_px": 32
+    }
+  }
+}

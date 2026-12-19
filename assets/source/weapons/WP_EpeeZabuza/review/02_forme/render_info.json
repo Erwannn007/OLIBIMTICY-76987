@@ -1,0 +1,49 @@
+{
+  "blend": "/Users/erwann-bogoss/PWA Iphone/playmobilcity2/repo/assets/source/weapons/WP_EpeeZabuza/WP_EpeeZabuza_master.blend",
+  "mode": "material",
+  "engine": "cycles",
+  "bbox_min": [
+    -0.014499999582767487,
+    -0.05944797024130821,
+    -0.10718037933111191
+  ],
+  "bbox_max": [
+    0.014499999582767487,
+    0.05954466015100479,
+    0.7338879108428955
+  ],
+  "size_xyz": [
+    0.028999999165534973,
+    0.1189926266670227,
+    0.8410682678222656
+  ],
+  "objects": [
+    "WP_EpeeZabuza_Lame_LOD0",
+    "WP_EpeeZabuza_Virole_LOD0",
+    "WP_EpeeZabuza_Manche_LOD0"
+  ],
+  "renders": {
+    "threequarter": {
+      "file": "review/02_forme/material_threequarter.png",
+      "az_el_lens": [
+        35,
+        15,
+        50
+      ],
+      "distance": 1.4143792357644995
+    },
+    "ref": {
+      "file": "review/02_forme/material_ref.png",
+      "az_el_lens": [
+        270.0,
+        0.0,
+        0.0
+      ],
+      "distance": 4.0144999995827675
+    },
+    "gameplay": {
+      "file": "review/02_forme/material_gameplay_32px.png",
+      "subject_px": 32
+    }
+  }
+}

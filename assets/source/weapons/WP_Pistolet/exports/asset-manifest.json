@@ -1,0 +1,105 @@
+{
+  "asset": "WP_Pistolet",
+  "generated": "2026-12-19T01:18:25",
+  "blender": "5.3.1",
+  "source": "/Users/erwann-bogoss/PWA Iphone/playmobilcity2/repo/assets/source/weapons/WP_Pistolet/WP_Pistolet_master.blend",
+  "target_engine": "three.js",
+  "units": {
+    "system": "METRIC",
+    "scale_length": 1.0,
+    "authoring_up": "Z",
+    "authoring_forward": "-Y",
+    "export_up": "Y",
+    "export_forward": "+Z",
+    "note": "glTF converts Z up to Y up; a subject facing -Y in Blender faces +Z in glTF"
+  },
+  "target_height_m": 0.5,
+  "bounds_m": {
+    "min": [
+      -0.016,
+      -0.0406,
+      -0.0246
+    ],
+    "max": [
+      0.016,
+      0.1353,
+      0.0808
+    ],
+    "size": [
+      0.032,
+      0.176,
+      0.1054
+    ]
+  },
+  "files": {
+    "all": "WP_Pistolet/exports/WP_Pistolet.glb"
+  },
+  "lods": [
+    {
+      "level": 0,
+      "objects": [
+        "WP_Pistolet_Corps_LOD0"
+      ],
+      "tris": 5384
+    }
+  ],
+  "materials": [
+    "WP_Pistolet_Metal"
+  ],
+  "textures": [],
+  "texture_contract": {
+    "basecolor": "sRGB",
+    "normal": "Non-Color, tangent space, OpenGL +Y",
+    "roughness": "Non-Color",
+    "metallic": "Non-Color",
+    "ao": "Non-Color",
+    "packed_channels": "none by default; document any ORM packing here"
+  },
+  "skeleton": [],
+  "sockets": [
+    {
+      "name": "SOCKET_grip",
+      "parent": null,
+      "parent_bone": null,
+      "world_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_rotation_deg": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "axes": "local +Y forward of the attachment, +Z up",
+      "props": {
+        "owner": "phase:02_forme"
+      }
+    },
+    {
+      "name": "SOCKET_muzzle",
+      "parent": null,
+      "parent_bone": null,
+      "world_location": [
+        0.0,
+        0.1362,
+        0.0625
+      ],
+      "world_rotation_deg": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "axes": "local +Y forward of the attachment, +Z up",
+      "props": {
+        "owner": "phase:02_forme"
+      }
+    }
+  ],
+  "colliders": [],
+  "animation_contract": "animation-contract.json",
+  "inferred_from_no_reference": [
+    "epaisseur"
+  ],
+  "dependencies": []
+}

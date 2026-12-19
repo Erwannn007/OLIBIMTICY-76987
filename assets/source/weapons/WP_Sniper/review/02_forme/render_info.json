@@ -1,0 +1,59 @@
+{
+  "blend": "/Users/erwann-bogoss/PWA Iphone/playmobilcity2/repo/assets/source/weapons/WP_Sniper/WP_Sniper_master.blend",
+  "mode": "material",
+  "engine": "cycles",
+  "bbox_min": [
+    -0.016499999910593033,
+    -0.26600000262260437,
+    -0.024500001221895218
+  ],
+  "bbox_max": [
+    0.016499999910593033,
+    0.43400001525878906,
+    0.13099999725818634
+  ],
+  "size_xyz": [
+    0.032999999821186066,
+    0.7000000476837158,
+    0.15549999475479126
+  ],
+  "objects": [
+    "WP_Sniper_Canon_LOD0",
+    "WP_Sniper_Tube_LOD0",
+    "WP_Sniper_Bague_LOD0",
+    "WP_Sniper_Fut_LOD0",
+    "WP_Sniper_Culasse_LOD0",
+    "WP_Sniper_Crosse_LOD0",
+    "WP_Sniper_Tenon_LOD0",
+    "WP_Sniper_Support_LOD0",
+    "WP_Sniper_Lunette_LOD0",
+    "WP_Sniper_Objectif_LOD0",
+    "WP_Sniper_Oculaire_LOD0",
+    "WP_Sniper_Bague1_LOD0",
+    "WP_Sniper_Bague2_LOD0"
+  ],
+  "renders": {
+    "threequarter": {
+      "file": "review/02_forme/material_threequarter.png",
+      "az_el_lens": [
+        35,
+        15,
+        50
+      ],
+      "distance": 0.9723820909652863
+    },
+    "ref": {
+      "file": "review/02_forme/material_ref.png",
+      "az_el_lens": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "distance": 4.016499999910593
+    },
+    "gameplay": {
+      "file": "review/02_forme/material_gameplay_32px.png",
+      "subject_px": 32
+    }
+  }
+}

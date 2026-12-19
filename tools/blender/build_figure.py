@@ -50,6 +50,7 @@ SKIN = (0.93, 0.62, 0.45)
 mat("Skin", SKIN); mat("Head", SKIN); mat("Hair", (0.25, 0.10, 0.04))
 mat("Shirt", (0.92, 0.92, 0.92)); mat("Torso", (0.92, 0.92, 0.92)); mat("Pants", (0.9, 0.9, 0.9))
 mat("Shoes", (0.95, 0.95, 0.95)); mat("Hat", (0.8, 0.15, 0.1)); mat("Skirt", (0.6, 0.2, 0.5)); mat("Ink", (0.16, 0.09, 0.05))
+mat("Teeth", (0.94, 0.93, 0.89))   # dents / doublure blanche des masques (objet "*dents*" dans le fichier source)
 
 # ----------------------------------------------------------------------------- mesh helpers
 def make_obj(name, bm, material, smooth=True, uv=None):
@@ -353,9 +354,17 @@ def import_external():
             new = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
             if not new:
                 print("IMPORT FAILED", path); continue
-            ob = new[0]
-            for extra in new[1:]:
+            # un objet "*dents*" dans le fichier garde sa place et prend le materiau blanc Teeth ; le reste est ignore
+            main = [o for o in new if "dents" not in o.name.lower()][:1] or new[:1]
+            keep = main + [o for o in new if "dents" in o.name.lower() and o not in main]
+            for extra in [o for o in new if o not in keep]:
                 bpy.data.objects.remove(extra, do_unlink=True)
+            for o in keep:
+                o.data.materials.clear(); o.data.materials.append(MATS["Teeth"] if o not in main else MATS[fit["mat"]])
+            ob = main[0]
+            if len(keep) > 1:
+                with bpy.context.temp_override(active_object=ob, selected_editable_objects=keep):
+                    bpy.ops.object.join()
             me = ob.data
             rx, ry, rz = (math.radians(v) for v in c.get("rot", [0, 0, 0]))
             me.transform(ob.matrix_world @ Matrix.Rotation(rx, 4, "X") @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Rotation(rz, 4, "Z"))
@@ -390,11 +399,12 @@ def import_external():
                 v.co += Vector((c.get("dx", 0), dy + c.get("dy", 0), dz + c.get("dz", 0)))
             # allegement : les fichiers d'impression sont tres lourds
             tris = sum(len(p.vertices) - 2 for p in me.polygons)
-            if tris > 3000:
+            max_tris = c.get("max_tris", 3000)
+            if tris > max_tris:
                 bm = bmesh.new(); bm.from_mesh(me)
                 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0004)
                 bm.to_mesh(me); bm.free()
-                mod = ob.modifiers.new("dec", "DECIMATE"); mod.ratio = 3000 / tris
+                mod = ob.modifiers.new("dec", "DECIMATE"); mod.ratio = max_tris / tris
                 dg = bpy.context.evaluated_depsgraph_get()
                 new_me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
                 ob.modifiers.clear(); ob.data = new_me; me = new_me
@@ -403,7 +413,7 @@ def import_external():
                 me.set_sharp_from_angle(angle=math.radians(40))
             except Exception:
                 pass
-            me.materials.clear(); me.materials.append(MATS[fit["mat"]])
+            if not me.materials: me.materials.append(MATS[fit["mat"]])
             ob.name = me.name = f"{fit['prefix']}_{pid}"
             PARTS.append((ob, "head"))
             print("IMPORTED", path, "->", ob.name, "tris", sum(len(p.vertices) - 2 for p in me.polygons))

@@ -4,12 +4,14 @@
 //   dans le createur et joue quand on court avec Maj, sinon c'est un geste), keys: [{ t, r: { os: [x, y, z] }, p: [y, z] }] }
 //   r = rotations en degres dans le repere du parent (X = bascule, Y = tourner, Z = pencher)
 //   p = decalage du bassin en milliemes (monter / avancer)
+//   arme : l'arme tenue dans la main droite pendant l'animation (id de WEAPONS, facultatif) ;
+//   r.arme = rotation de l'arme dans la main, w = son decalage en milliemes [x, y, z]
 import * as THREE from 'three';
 
 export const BONES = [
   ['hips', 'Bassin'], ['spine', 'Torse'], ['head', 'Tête'],
   ['armL', 'Bras G'], ['armR', 'Bras D'], ['handL', 'Main G'], ['handR', 'Main D'],
-  ['legL', 'Jambe G'], ['legR', 'Jambe D'],
+  ['legL', 'Jambe G'], ['legR', 'Jambe D'], ['arme', 'Arme'],
 ];
 export const MIRROR = { armL: 'armR', armR: 'armL', handL: 'handR', handR: 'handL', legL: 'legR', legR: 'legL' };
 export const BUILTIN = ['Idle', 'Walk', 'Run', 'Wave', 'Jump', 'Sit'];
@@ -37,7 +39,7 @@ export function saveAnims(list, deleted = []) {
   localStorage.setItem(KEY, JSON.stringify({ list, deleted: [...del] }));
 }
 
-export const emptyPose = () => ({ r: Object.fromEntries(BONES.map(([b]) => [b, [0, 0, 0]])), p: [0, 0] });
+export const emptyPose = () => ({ r: Object.fromEntries(BONES.map(([b]) => [b, [0, 0, 0]])), p: [0, 0], w: [0, 0, 0] });
 export function newAnim(name) {
   return { name, dur: 1, loop: false, ease: 'doux', keys: [{ t: 0, ...emptyPose() }, { t: 1, ...emptyPose() }] };
 }
@@ -53,7 +55,7 @@ export function poseAt(anim, t) {
   while (i < keys.length - 1 && keys[i + 1].t <= t) i++;
   const a = keys[i], b = keys[Math.min(i + 1, keys.length - 1)];
   const k = b.t > a.t ? ease(THREE.MathUtils.clamp((t - a.t) / (b.t - a.t), 0, 1), anim.ease) : 0;
-  const out = { q: {}, p: [0, 0] };
+  const out = { q: {}, p: [0, 0], w: [0, 0, 0] };
   for (const [bone] of BONES) {
     const ra = a.r[bone] || [0, 0, 0], rb = b.r[bone] || [0, 0, 0];
     const qa = new THREE.Quaternion().setFromEuler(new THREE.Euler(D(ra[0]), D(ra[1]), D(ra[2])));
@@ -62,6 +64,8 @@ export function poseAt(anim, t) {
   }
   const pa = a.p || [0, 0], pb = b.p || [0, 0];
   out.p = [pa[0] + (pb[0] - pa[0]) * k, pa[1] + (pb[1] - pa[1]) * k];
+  const wa = a.w || [0, 0, 0], wb = b.w || [0, 0, 0];
+  out.w = wa.map((v, i) => v + (wb[i] - v) * k);
   return out;
 }
 
@@ -69,16 +73,18 @@ export function poseAt(anim, t) {
 // dans la pose de l'animation precedente
 export function buildClip(anim, hipsRest) {
   const n = Math.max(2, Math.round(anim.dur * 30) + 1);
-  const times = [], rot = Object.fromEntries(BONES.map(([b]) => [b, []])), pos = [];
+  const times = [], rot = Object.fromEntries(BONES.map(([b]) => [b, []])), pos = [], wpos = [];
   for (let i = 0; i < n; i++) {
     const t = (anim.dur * i) / (n - 1);
     const P = poseAt(anim, t);
     times.push(t);
     for (const [b] of BONES) rot[b].push(...P.q[b].toArray());
     pos.push(hipsRest.x, hipsRest.y + P.p[0] * 0.001, hipsRest.z + P.p[1] * 0.001);
+    wpos.push(...P.w.map((v) => v * 0.001));
   }
   const tracks = BONES.map(([b]) => new THREE.QuaternionKeyframeTrack(`${b}.quaternion`, times, rot[b]));
   tracks.push(new THREE.VectorKeyframeTrack('hips.position', times, pos));
+  tracks.push(new THREE.VectorKeyframeTrack('arme.position', times, wpos));
   return new THREE.AnimationClip(anim.name, anim.dur, tracks);
 }
 

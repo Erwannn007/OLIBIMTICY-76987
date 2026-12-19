@@ -1,0 +1,79 @@
+{
+  "file": "/Users/erwann-bogoss/PWA Iphone/playmobilcity2/repo/assets/source/weapons/WP_FusilAssaut/exports/WP_FusilAssaut.glb",
+  "errors": [
+    "geometry sits 0.041 m below the ground plane"
+  ],
+  "meshes": [
+    {
+      "name": "WP_FusilAssaut_Canon_LOD0",
+      "tris": 92,
+      "verts": 104,
+      "uv": false,
+      "materials": [
+        "WP_Canon"
+      ],
+      "skinned": false,
+      "shape_keys": 0
+    },
+    {
+      "name": "WP_FusilAssaut_Corps_LOD0",
+      "tris": 1470,
+      "verts": 2750,
+      "uv": false,
+      "materials": [
+        "WP_Noir"
+      ],
+      "skinned": false,
+      "shape_keys": 0
+    },
+    {
+      "name": "WP_FusilAssaut_Poignee_LOD0",
+      "tris": 188,
+      "verts": 128,
+      "uv": false,
+      "materials": [
+        "WP_Noir"
+      ],
+      "skinned": false,
+      "shape_keys": 0
+    }
+  ],
+  "armatures": [],
+  "clips": [],
+  "materials": [
+    "WP_Canon",
+    "WP_Noir"
+  ],
+  "images": [],
+  "empties": [
+    {
+      "name": "SOCKET_grip",
+      "parent": null,
+      "parent_bone": null
+    },
+    {
+      "name": "SOCKET_muzzle",
+      "parent": null,
+      "parent_bone": null
+    }
+  ],
+  "bounds_m": {
+    "min": [
+      -0.015,
+      -0.2075,
+      -0.0413
+    ],
+    "max": [
+      0.065,
+      0.2563,
+      0.0591
+    ],
+    "size": [
+      0.08,
+      0.4638,
+      0.1004
+    ]
+  },
+  "height_m": 0.1004,
+  "render": "review/09_roundtrip/roundtrip_clay_threequarter.png"
+}

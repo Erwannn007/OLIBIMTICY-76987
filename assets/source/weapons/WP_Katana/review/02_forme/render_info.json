@@ -1,0 +1,51 @@
+{
+  "blend": "/Users/erwann-bogoss/PWA Iphone/playmobilcity2/repo/assets/source/weapons/WP_Katana/WP_Katana_master.blend",
+  "mode": "material",
+  "engine": "cycles",
+  "bbox_min": [
+    -0.029472071677446365,
+    -0.048214685171842575,
+    -0.07130339741706848
+  ],
+  "bbox_max": [
+    0.029472071677446365,
+    0.0488937571644783,
+    0.5405477285385132
+  ],
+  "size_xyz": [
+    0.05894414335489273,
+    0.09710843861103058,
+    0.6118510961532593
+  ],
+  "objects": [
+    "WP_Katana_Lame_LOD0",
+    "WP_Katana_Bague_LOD0",
+    "WP_Katana_Garde_LOD0",
+    "WP_Katana_Poignee_LOD0",
+    "WP_Katana_Pommeau_LOD0"
+  ],
+  "renders": {
+    "threequarter": {
+      "file": "review/02_forme/material_threequarter.png",
+      "az_el_lens": [
+        35,
+        15,
+        50
+      ],
+      "distance": 1.0310283004332126
+    },
+    "ref": {
+      "file": "review/02_forme/material_ref.png",
+      "az_el_lens": [
+        270.0,
+        0.0,
+        0.0
+      ],
+      "distance": 4.029472071677446
+    },
+    "gameplay": {
+      "file": "review/02_forme/material_gameplay_32px.png",
+      "subject_px": 32
+    }
+  }
+}

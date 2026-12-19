@@ -1,0 +1,63 @@
+{
+  "blend": "/Users/erwann-bogoss/PWA Iphone/playmobilcity2/repo/assets/source/weapons/WP_FusilAssaut/WP_FusilAssaut_master.blend",
+  "mode": "clay",
+  "engine": "workbench",
+  "bbox_min": [
+    -0.014999999664723873,
+    -0.2074693888425827,
+    -0.04130612313747406
+  ],
+  "bbox_max": [
+    0.06499999761581421,
+    0.25628572702407837,
+    0.059142857789993286
+  ],
+  "size_xyz": [
+    0.07999999821186066,
+    0.46375513076782227,
+    0.10044898092746735
+  ],
+  "objects": [
+    "WP_FusilAssaut_Corps_LOD0",
+    "WP_FusilAssaut_Canon_LOD0",
+    "WP_FusilAssaut_Poignee_LOD0"
+  ],
+  "renders": {
+    "threequarter": {
+      "file": "review/02_blockout/clay_threequarter.png",
+      "az_el_lens": [
+        35,
+        15,
+        50
+      ],
+      "distance": 0.7038374560659477
+    },
+    "top": {
+      "file": "review/02_blockout/clay_top.png",
+      "az_el_lens": "top",
+      "distance": 4.050224490463734
+    },
+    "front": {
+      "file": "review/02_blockout/clay_front.png",
+      "az_el_lens": [
+        0,
+        0,
+        0
+      ],
+      "distance": 4.231877565383911
+    },
+    "ref": {
+      "file": "review/02_blockout/clay_ref.png",
+      "az_el_lens": [
+        270.0,
+        0.0,
+        0.0
+      ],
+      "distance": 4.03999999910593
+    },
+    "gameplay": {
+      "file": "review/02_blockout/clay_gameplay_32px.png",
+      "subject_px": 32
+    }
+  }
+}

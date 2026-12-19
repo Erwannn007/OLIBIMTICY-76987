@@ -1,0 +1,112 @@
+{
+  "asset": "WP_FusilAssaut",
+  "generated": "2026-12-19T00:38:13",
+  "blender": "5.3.1",
+  "source": "/Users/erwann-bogoss/PWA Iphone/playmobilcity2/repo/assets/source/weapons/WP_FusilAssaut/WP_FusilAssaut_master.blend",
+  "target_engine": "three.js",
+  "units": {
+    "system": "METRIC",
+    "scale_length": 1.0,
+    "authoring_up": "Z",
+    "authoring_forward": "-Y",
+    "export_up": "Y",
+    "export_forward": "+Z",
+    "note": "glTF converts Z up to Y up; a subject facing -Y in Blender faces +Z in glTF"
+  },
+  "target_height_m": 0.125,
+  "bounds_m": {
+    "min": [
+      -0.015,
+      -0.2075,
+      -0.0451
+    ],
+    "max": [
+      0.065,
+      0.2563,
+      0.0591
+    ],
+    "size": [
+      0.08,
+      0.4638,
+      0.1042
+    ]
+  },
+  "files": {
+    "all": "exports/WP_FusilAssaut.glb"
+  },
+  "lods": [
+    {
+      "level": 0,
+      "objects": [
+        "WP_FusilAssaut_Corps_LOD0",
+        "WP_FusilAssaut_Canon_LOD0",
+        "WP_FusilAssaut_Poignee_LOD0"
+      ],
+      "tris": 2222
+    }
+  ],
+  "materials": [
+    "WP_Canon",
+    "WP_Noir"
+  ],
+  "textures": [],
+  "texture_contract": {
+    "basecolor": "sRGB",
+    "normal": "Non-Color, tangent space, OpenGL +Y",
+    "roughness": "Non-Color",
+    "metallic": "Non-Color",
+    "ao": "Non-Color",
+    "packed_channels": "none by default; document any ORM packing here"
+  },
+  "skeleton": [],
+  "sockets": [
+    {
+      "name": "SOCKET_grip",
+      "parent": null,
+      "parent_bone": null,
+      "world_location": [
+        0.04,
+        0.0,
+        0.0
+      ],
+      "world_rotation_deg": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "axes": "local +Y forward of the attachment, +Z up",
+      "props": {
+        "owner": "phase:03_forms"
+      }
+    },
+    {
+      "name": "SOCKET_muzzle",
+      "parent": null,
+      "parent_bone": null,
+      "world_location": [
+        0.0,
+        0.2525,
+        -0.0075
+      ],
+      "world_rotation_deg": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "axes": "local +Y forward of the attachment, +Z up",
+      "props": {
+        "owner": "phase:03_forms"
+      }
+    }
+  ],
+  "colliders": [],
+  "animation_contract": "animation-contract.json",
+  "inferred_from_no_reference": [
+    "longueur totale 0.46",
+    "epaisseur 0.030",
+    "longueur de la poignee",
+    "profondeur des creux",
+    "bas nettoye des bavures d'impression"
+  ],
+  "dependencies": []
+}

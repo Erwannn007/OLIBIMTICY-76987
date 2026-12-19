@@ -1,0 +1,114 @@
+{
+  "asset": "WP_Excalibur",
+  "generated": "2026-12-19T01:33:11",
+  "blender": "5.3.1",
+  "source": "/Users/erwann-bogoss/PWA Iphone/playmobilcity2/repo/assets/source/weapons/WP_Excalibur/WP_Excalibur_master.blend",
+  "target_engine": "three.js",
+  "units": {
+    "system": "METRIC",
+    "scale_length": 1.0,
+    "authoring_up": "Z",
+    "authoring_forward": "-Y",
+    "export_up": "Y",
+    "export_forward": "+Z",
+    "note": "glTF converts Z up to Y up; a subject facing -Y in Blender faces +Z in glTF"
+  },
+  "target_height_m": 0.5,
+  "bounds_m": {
+    "min": [
+      -0.0241,
+      -0.0879,
+      -0.0964
+    ],
+    "max": [
+      0.0241,
+      0.087,
+      0.5466
+    ],
+    "size": [
+      0.0482,
+      0.1749,
+      0.643
+    ]
+  },
+  "files": {
+    "all": "WP_Excalibur/exports/WP_Excalibur.glb"
+  },
+  "lods": [
+    {
+      "level": 0,
+      "objects": [
+        "WP_Excalibur_Lame_LOD0",
+        "WP_Excalibur_Arete_LOD0",
+        "WP_Excalibur_Garde_LOD0",
+        "WP_Excalibur_Gemme0_LOD0",
+        "WP_Excalibur_Gemme1_LOD0",
+        "WP_Excalibur_Gemme2_LOD0",
+        "WP_Excalibur_Losange_LOD0",
+        "WP_Excalibur_Poignee_LOD0",
+        "WP_Excalibur_Cristal_LOD0"
+      ],
+      "tris": 2162
+    }
+  ],
+  "materials": [
+    "WP_Excalibur_Gemmes",
+    "WP_Excalibur_Or"
+  ],
+  "textures": [],
+  "texture_contract": {
+    "basecolor": "sRGB",
+    "normal": "Non-Color, tangent space, OpenGL +Y",
+    "roughness": "Non-Color",
+    "metallic": "Non-Color",
+    "ao": "Non-Color",
+    "packed_channels": "none by default; document any ORM packing here"
+  },
+  "skeleton": [],
+  "sockets": [
+    {
+      "name": "SOCKET_grip",
+      "parent": null,
+      "parent_bone": null,
+      "world_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_rotation_deg": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "axes": "local +Y forward of the attachment, +Z up",
+      "props": {
+        "owner": "phase:02_forme"
+      }
+    },
+    {
+      "name": "SOCKET_tip",
+      "parent": null,
+      "parent_bone": null,
+      "world_location": [
+        0.0,
+        0.0,
+        0.5466
+      ],
+      "world_rotation_deg": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "axes": "local +Y forward of the attachment, +Z up",
+      "props": {
+        "owner": "phase:02_forme"
+      }
+    }
+  ],
+  "colliders": [],
+  "animation_contract": "animation-contract.json",
+  "inferred_from_no_reference": [
+    "epaisseur"
+  ],
+  "dependencies": []
+}

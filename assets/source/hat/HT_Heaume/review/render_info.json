@@ -1,0 +1,43 @@
+{
+  "blend": "/Users/erwann-bogoss/PWA Iphone/playmobilcity2/repo/assets/source/hat/HT_Heaume/HT_Heaume_master.blend",
+  "mode": "material",
+  "engine": "cycles",
+  "bbox_min": [
+    -0.1716437190771103,
+    -0.17836642265319824,
+    0.0
+  ],
+  "bbox_max": [
+    0.17164750397205353,
+    0.1745000034570694,
+    0.3267785310745239
+  ],
+  "size_xyz": [
+    0.3432912230491638,
+    0.35286641120910645,
+    0.3267785310745239
+  ],
+  "objects": [
+    "HT_Heaume_LOD0"
+  ],
+  "renders": {
+    "threequarter": {
+      "file": "review/material_threequarter.png",
+      "az_el_lens": [
+        35,
+        15,
+        50
+      ],
+      "distance": 0.897452974743727
+    },
+    "ref": {
+      "file": "review/material_ref.png",
+      "az_el_lens": [
+        -35.0,
+        22.0,
+        50.0
+      ],
+      "distance": 0.9387719170707794
+    }
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "blend": "/Users/erwann-bogoss/PWA Iphone/playmobilcity2/repo/assets/source/weapons/WP_FusilAssaut/WP_FusilAssaut_master.blend",
+  "summary": {
+    "tris_by_lod": {
+      "0": 1750
+    },
+    "fail": [],
+    "warn": [
+      "WP_FusilAssaut_Corps_LOD0: 10 ngons",
+      "WP_FusilAssaut_Corps_LOD0: 1 doubled vertices within 0.0001",
+      "WP_FusilAssaut_Corps_LOD0: no UV layer",
+      "WP_FusilAssaut_Canon_LOD0: 2 ngons",
+      "WP_FusilAssaut_Canon_LOD0: no UV layer",
+      "WP_FusilAssaut_Poignee_LOD0: 2 ngons",
+      "WP_FusilAssaut_Poignee_LOD0: no UV layer",
+      "SOCKET_grip: socket has no parent; attach it to the bone or part it follows",
+      "SOCKET_muzzle: socket has no parent; attach it to the bone or part it follows"
+    ]
+  },
+  "objects": [
+    {
+      "name": "WP_FusilAssaut_Corps_LOD0",
+      "type": "MESH",
+      "warn": [
+        "10 ngons",
+        "1 doubled vertices within 0.0001",
+        "no UV layer"
+      ],
+      "fail": [],
+      "info": {
+        "tris_evaluated": 1470,
+        "verts_evaluated": 737,
+        "verts": 737,
+        "faces": 652,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "islands": 1,
+        "materials": [
+          "WP_Noir"
+        ],
+        "modifiers": []
+      }
+    },
+    {
+      "name": "WP_FusilAssaut_Canon_LOD0",
+      "type": "MESH",
+      "warn": [
+        "2 ngons",
+        "no UV layer"
+      ],
+      "fail": [],
+      "info": {
+        "tris_evaluated": 92,
+        "verts_evaluated": 48,
+        "verts": 48,
+        "faces": 38,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "islands": 1,
+        "materials": [
+          "WP_Canon"
+        ],
+        "modifiers": []
+      }
+    },
+    {
+      "name": "WP_FusilAssaut_Poignee_LOD0",
+      "type": "MESH",
+      "warn": [
+        "2 ngons",
+        "no UV layer"
+      ],
+      "fail": [],
+      "info": {
+        "tris_evaluated": 188,
+        "verts_evaluated": 96,
+        "verts": 96,
+        "faces": 82,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "islands": 1,
+        "materials": [
+          "WP_Noir"
+        ],
+        "modifiers": []
+      }
+    },
+    {
+      "name": "SOCKET_grip",
+      "type": "SOCKET",
+      "warn": [
+        "socket has no parent; attach it to the bone or part it follows"
+      ],
+      "fail": [],
+      "info": {
+        "parent": null,
+        "parent_bone": null,
+        "props": {
+          "owner": "phase:03_forms"
+        }
+      }
+    },
+    {
+      "name": "SOCKET_muzzle",
+      "type": "SOCKET",
+      "warn": [
+        "socket has no parent; attach it to the bone or part it follows"
+      ],
+      "fail": [],
+      "info": {
+        "parent": null,
+        "parent_bone": null,
+        "props": {
+          "owner": "phase:03_forms"
+        }
+      }
+    }
+  ]
+}

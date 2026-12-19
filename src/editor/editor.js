@@ -1,18 +1,21 @@
 // Editeur unique (ouvrir le jeu avec #edit ; #arms, #hair et #anim ouvrent directement le bon onglet).
-// Onglets : Pieces (pieces entieres et bouts de pieces), Bras, Anim. Annuler / retablir communs a tout l'editeur.
+// Onglets : Pieces (pieces entieres et bouts de pieces), Bras, Arme (placement dans la main), Anim. Annuler / retablir communs a tout l'editeur.
 // Tout est enregistre sur l'appareil (localStorage). Pour Claude, deux copies separees :
-//   onglet Anim -> « Copier les animations » = ANIMS [...] ; « Plus » -> « Copier pieces, bouts et bras » = OLIBIMTICY {...}
+//   onglet Anim -> « Copier les animations » = ANIMS [...] ; onglet Arme -> « Copier les armes » = ARMES {...} ;
+//   « Plus » -> « Copier pieces, bouts et bras » = OLIBIMTICY {...}
 import * as THREE from 'three';
 import { STORE_KEYS, ARM_TUNE, ARM_ZERO, PART_ZERO, EDITS, partTune, reloadStores, PIECE_MESHES } from '../figure.js';
 import { BUILTIN, loadAnims } from '../anims.js';
 import { piecesMode } from './mode-pieces.js';
 import { armsMode } from './mode-arms.js';
 import { animMode } from './mode-anim.js';
+import { weaponMode } from './mode-weapon.js';
+import { WEAPONS, WEAPON_ZERO, weaponTune } from '../weapons.js';
 import { Gizmo } from './gizmo.js';
 import { setTint, setXray, xrayOn } from './tint.js';
 
 const ANIM_KEY = 'olibimticy.anims';
-const KEYS = [STORE_KEYS.arms, STORE_KEYS.parts, STORE_KEYS.edits, ANIM_KEY];
+const KEYS = [STORE_KEYS.arms, STORE_KEYS.parts, STORE_KEYS.edits, STORE_KEYS.weapons, ANIM_KEY];
 const ANGLES = [['Face', 0], ['3/4', -0.75], ['Profil', -Math.PI / 2], ['Dos', Math.PI], ['Dessus', null]];
 const COLORS = [['skin', 'Peau'], ['hairColor', 'Cheveux'], ['shirt', 'Haut'], ['pants', 'Bas'], ['hatColor', 'Chapeau'], ['bg', 'Fond']];
 const CONTRAST = { skin: '#f6cfae', hairColor: '#f0a11c', shirt: '#2c63c9', pants: '#5b5b66', hatColor: '#e0392f', bg: '#20232b' };
@@ -29,11 +32,11 @@ export function openEditor({ studio, creator, toggleHD, start = 'pieces' }) {
   el.classList.add('ed', 'anim');
   el.innerHTML = `
     <div class="ed-head"><h2>Éditeur</h2>
-      <div class="ed-tabs"><button data-mode="pieces">Pièces</button><button data-mode="arms">Bras</button><button data-mode="anim">Anim</button></div></div>
+      <div class="ed-tabs"><button data-mode="pieces">Pièces</button><button data-mode="arms">Bras</button><button data-mode="weapon">Arme</button><button data-mode="anim">Anim</button></div></div>
     <div class="at-row ed-tools">
       <button data-a="undo" title="Ctrl+Z">↶ Annuler</button><button data-a="redo" title="Ctrl+Y">↷ Rétablir</button>
       <button data-a="xray" title="X : voir à travers les autres pièces">Rayons X</button>
-      <button data-reset="all" class="danger ed-zero" title="Pièces, bouts, bras et animations reviennent au réglage validé (Ctrl+Z pour revenir)">↺ Tout remettre à zéro</button>
+      <button data-reset="all" class="danger ed-zero" title="Pièces, bouts, bras, armes et animations reviennent au réglage validé (Ctrl+Z pour revenir)">↺ Tout remettre à zéro</button>
       ${ANGLES.slice(0, 4).map(([n], i) => `<button data-yaw="${i}" class="ed-mini">${n}</button>`).join('')}
     </div>
     <details class="ed-more"><summary>Plus : réinitialiser, vue, couleurs, copier</summary>
@@ -87,6 +90,17 @@ export function openEditor({ studio, creator, toggleHD, start = 'pieces' }) {
     }
     return 'OLIBIMTICY ' + JSON.stringify({ bras, pieces, bouts: EDITS });
   }
+  // armes seules : tout le reglage de chaque arme (position, rotation, tailles, couleurs changees)
+  function exportWeapons() {
+    const armes = {};
+    for (const [id] of WEAPONS) {
+      const T = weaponTune(id), d = {};
+      for (const k of Object.keys(WEAPON_ZERO)) if (T[k] !== WEAPON_ZERO[k]) d[k] = T[k];
+      if (T.colors && Object.keys(T.colors).length) d.colors = T.colors;
+      if (Object.keys(d).length) armes[id] = d;
+    }
+    return 'ARMES ' + JSON.stringify(armes);
+  }
   const exportAnims = () => 'ANIMS ' + JSON.stringify(loadAnims().filter((a) => !BUILTIN.includes(a.name)));
   // copie dans le presse-papiers (et dans la zone de texte, pour copier a la main si besoin)
   function copyText(text, what) {
@@ -122,8 +136,8 @@ export function openEditor({ studio, creator, toggleHD, start = 'pieces' }) {
   // action ponctuelle (bouton, touche) : une etape d'historique a elle seule
   function commit() { clearTimeout(timer); timer = 0; const s = snap(); if (s !== hist[pos]) { hist.splice(pos + 1); hist.push(s); pos = hist.length - 1; } refreshOut(); }
   let mode = null;
-  const ctx = { studio, creator, fig, changed, commit, toast, showLook, el, gizmo, copyAnims: () => copyText(exportAnims(), 'Animations') };
-  const modes = { pieces: piecesMode(ctx), arms: armsMode(ctx), anim: animMode(ctx) };
+  const ctx = { studio, creator, fig, changed, commit, toast, showLook, el, gizmo, copyAnims: () => copyText(exportAnims(), 'Animations'), copyWeapons: () => copyText(exportWeapons(), 'Armes') };
+  const modes = { pieces: piecesMode(ctx), arms: armsMode(ctx), weapon: weaponMode(ctx), anim: animMode(ctx) };
   function setMode(id) {
     if (mode) mode.hide?.();
     mode = modes[id];
@@ -153,14 +167,14 @@ export function openEditor({ studio, creator, toggleHD, start = 'pieces' }) {
   });
   // reinitialiser : le « zero » est le reglage valide (celui qui est dans le jeu)
   function reset(what) {
-    const before = exportAll() + exportAnims();
+    const before = exportAll() + exportAnims() + exportWeapons();
     if (what === 'sel') mode.resetSelection?.('saved');
     if (what === 'all') {
       for (const k of KEYS) localStorage.removeItem(k);
       reloadStores(); for (const m of Object.values(modes)) m.reload?.();
     }
     commit();
-    toast(exportAll() + exportAnims() === before ? 'Rien n\'a changé : tout était déjà au réglage validé' : 'Tout est revenu au réglage validé (Ctrl+Z pour revenir)');
+    toast(exportAll() + exportAnims() + exportWeapons() === before ? 'Rien n\'a changé : tout était déjà au réglage validé' : 'Tout est revenu au réglage validé (Ctrl+Z pour revenir)');
   }
   for (const ev of ['pointerdown', 'wheel', 'touchstart']) el.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
 

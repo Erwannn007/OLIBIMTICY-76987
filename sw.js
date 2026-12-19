@@ -1,8 +1,8 @@
 // Cache hors-ligne. Changer VERSION a chaque mise en ligne pour forcer la mise a jour.
-const VERSION = 'olibimticy-v13';
+const VERSION = 'olibimticy-v14';
 const FILES = [
-  './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'assets/figure.glb',
-  'src/main.js', 'src/figure.js', 'src/look.js', 'src/world.js', 'src/input.js', 'src/pixel.js', 'src/creator.js', 'src/studio.js', 'src/anims.js',
+  './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'assets/figure.glb', 'assets/weapons/fusil.glb', 'assets/weapons/pistolet.glb', 'assets/weapons/katana.glb', 'assets/weapons/zabuza.glb', 'assets/weapons/excalibur.glb', 'assets/weapons/chevalier.glb', 'assets/weapons/sniper.glb',
+  'src/main.js', 'src/figure.js', 'src/look.js', 'src/world.js', 'src/input.js', 'src/pixel.js', 'src/creator.js', 'src/studio.js', 'src/anims.js', 'src/weapons.js',
   'lib/three/three.module.js', 'lib/three/three.core.js', 'lib/three/addons/loaders/GLTFLoader.js',
   'lib/three/addons/utils/SkeletonUtils.js', 'lib/three/addons/utils/BufferGeometryUtils.js',
   'icons/icon-192.png', 'icons/icon-512.png',

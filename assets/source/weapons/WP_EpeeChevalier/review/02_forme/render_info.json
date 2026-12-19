@@ -1,0 +1,50 @@
+{
+  "blend": "/Users/erwann-bogoss/PWA Iphone/playmobilcity2/repo/assets/source/weapons/WP_EpeeChevalier/WP_EpeeChevalier_master.blend",
+  "mode": "material",
+  "engine": "cycles",
+  "bbox_min": [
+    -0.03510638326406479,
+    -0.07522796094417572,
+    -0.08860182017087936
+  ],
+  "bbox_max": [
+    0.03510638326406479,
+    0.07522796094417572,
+    0.461398184299469
+  ],
+  "size_xyz": [
+    0.07021276652812958,
+    0.15045592188835144,
+    0.550000011920929
+  ],
+  "objects": [
+    "WP_EpeeChevalier_Lame_LOD0",
+    "WP_EpeeChevalier_Garde0_LOD0",
+    "WP_EpeeChevalier_Garde1_LOD0",
+    "WP_EpeeChevalier_Poignee_LOD0"
+  ],
+  "renders": {
+    "threequarter": {
+      "file": "review/02_forme/material_threequarter.png",
+      "az_el_lens": [
+        35,
+        15,
+        50
+      ],
+      "distance": 0.931090314963108
+    },
+    "ref": {
+      "file": "review/02_forme/material_ref.png",
+      "az_el_lens": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "distance": 4.035106383264065
+    },
+    "gameplay": {
+      "file": "review/02_forme/material_gameplay_32px.png",
+      "subject_px": 32
+    }
+  }
+}
