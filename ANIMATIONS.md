@@ -62,7 +62,8 @@ Pour que le tranchant avance (et pas le plat de la lame) :
 
 ## 5. Règles du jeu pour les coups (`Sert à` = Frapper)
 
-- Les dégâts tombent au **milieu de l'animation** : y placer le moment où la lame passe devant (ou touche le sol).
+- Les dégâts tombent **quand l'arme (ou la main, à mains nues) traverse une figurine** et bouge vite, une fois par figurine et par coup :
+  ce que fait la lame dans l'animation compte vraiment (portée, balayage sur le côté, élan derrière).
 - `Coup` : rapide (J) ou lourd (L). `Enchaînement` : 1er, 2e, 3e coup… → J plusieurs fois les joue à la suite.
 - Avec une arme, en marchant ou en courant, seul le haut du corps joue le coup (torse, tête, bras, mains, arme) et
   la rotation de toute la figurine devient une rotation du torse ; à mains nues, le coup se joue en entier.
