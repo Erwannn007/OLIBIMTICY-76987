@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { drawFace, drawTorso, registerParts, registerRuns } from './look.js';
-import { clothing, drawTop, drawBottom, sculptData } from './clothes.js';
+import { wornClothing, drawTop, drawBottom, sculptData } from './clothes.js';
 import { loadAnims, buildClip, BUILTIN, animType, CORPS_REST } from './anims.js';
 import { WEAPONS, WEAPON_TUNE, WEAPON_KEY, weaponTune, loadWeapons, applyWeaponColors, weaponTemplate, weaponGrip, weaponBase, CUSTOM } from './weapons.js';
 
@@ -535,7 +535,7 @@ export class Figure {
   // vetements (src/clothes.js) : textures, relief et forme 3D ; sans vetement choisi = motif simple + couleurs
   drawClothes() {
     const L = this.look, M = this.mats;
-    const top = clothing('haut', L.top), bot = clothing('bas', L.bottom);
+    const top = wornClothing('haut', L.top, L.topCols), bot = wornClothing('bas', L.bottom, L.bottomCols);
     this.clothTop = top; this.clothBottom = bot;
     const late = () => { if (this.look === L) this.drawClothes(); };
     if (top) drawTop(top, L, this.cloth, this.bump, late); else drawTorso(this.torsoCanvas, L);

@@ -2,7 +2,15 @@
 // Tactile/souris : on touche. Clavier : fleches (choisir), Tab (onglet), Entree (valider), Echap (annuler), G (hasard), V (vue).
 // Manette : croix/stick (choisir), LB/RB (onglet), A (ligne suivante), Start (valider), B (annuler), Y (hasard), X (vue), stick droit (tourner).
 import { SKINS, HAIR_COLORS, CLOTH, HAIRS, HATS, EYES, BEARDS, PATTERNS, LEGWEAR, RUNS, randomLook } from './look.js';
-import { TOP_OPTS, BOTTOM_OPTS } from './clothes.js';
+import { TOP_OPTS, BOTTOM_OPTS, wornClothing } from './clothes.js';
+
+// couleurs du vetement choisi (2 a 4 selon le vetement) : look.topCols / look.bottomCols
+const clothColorRows = (kind, key, colsKey) => [0, 1, 2, 3].map((i) => ({
+  key: `${colsKey}${i}`, label: i ? `Couleur ${i + 1} du vêtement` : 'Couleur principale du vêtement', colors: CLOTH,
+  only: (L) => (wornClothing(kind, L[key])?.cols.length || 0) > i,
+  get: (L) => wornClothing(kind, L[key], L[colsKey])?.cols[i],
+  put: (L, v) => { const c = [...(L[colsKey] || [])]; c[i] = v; L[colsKey] = c; },
+}));
 
 const CATS = [
   { id: 'visage', label: 'Visage', view: 'head', rows: [
@@ -20,12 +28,14 @@ const CATS = [
   ] },
   { id: 'haut', label: 'Haut', view: 'torso', rows: [
     { key: 'top', label: 'Vêtement', opts: TOP_OPTS, view: 'torso' },
+    ...clothColorRows('haut', 'top', 'topCols'),
     { key: 'shirt', label: 'Couleur', colors: CLOTH, only: (L) => !L.top || L.top === 'none' },
     { key: 'pattern', label: 'Motif', opts: PATTERNS, view: 'torso', only: (L) => !L.top || L.top === 'none' },
     { key: 'shirt2', label: 'Couleur du motif', colors: CLOTH, only: (L) => !L.top || L.top === 'none' },
   ] },
   { id: 'bas', label: 'Bas', view: 'legs', rows: [
     { key: 'bottom', label: 'Vêtement', opts: BOTTOM_OPTS, view: 'legs' },
+    ...clothColorRows('bas', 'bottom', 'bottomCols'),
     { key: 'legwear', label: 'Type', opts: LEGWEAR, view: 'legs', only: (L) => !L.bottom || L.bottom === 'none' },
     { key: 'pants', label: 'Couleur', colors: CLOTH, only: (L) => !L.bottom || L.bottom === 'none' },
     { key: 'shoes', label: 'Chaussures', colors: CLOTH },
@@ -136,6 +146,8 @@ export class Creator {
       el.className = 'st-row';
       el.innerHTML = `<h3><span class="st-arrow">▶</span>${row.label}<span class="st-val"></span><span class="st-nav"><span class="st-key" data-pad="◀ ▶" data-kb="← →"></span></span></h3><div class="st-grid ${row.colors ? 'colors' : 'opts'}"></div>`;
       const grid = el.querySelector('.st-grid');
+      // longues listes (vetements) : grille a hauteur fixe qui defile, les couleurs restent juste dessous
+      if (row.opts && row.opts.length > 12) grid.classList.add('tall');
       if (row.colors) {
         for (const c of row.colors) {
           const b = document.createElement('button');
@@ -181,6 +193,8 @@ export class Creator {
       if (!row.opts || row.anim) return;
       for (const b of this.rowEls[ri].querySelectorAll('.st-opt')) {
         const look = { ...this.look, [row.key]: b.dataset.val, name: '' };
+        if (row.key === 'top') delete look.topCols;
+        if (row.key === 'bottom') delete look.bottomCols;
         if (row.key === 'hair' || row.key === 'beard' || row.key === 'eyes') look.hat = 'none';
         const img = b.querySelector('img');
         this.thumbs.request(look, row.view, (url) => { img.src = url; });
@@ -196,7 +210,7 @@ export class Creator {
       const el = this.rowEls[ri];
       el.hidden = !this.visible(ri);
       el.classList.toggle('sel', ri === this.row);
-      const v = this.look[row.key];
+      const v = this.get(row);
       let found = false;
       for (const b of el.querySelectorAll('[data-val]')) { const on = b.dataset.val === v; b.classList.toggle('on', on); found ||= on; }
       const custom = el.querySelector('.st-custom');
@@ -214,9 +228,14 @@ export class Creator {
     }
   }
 
+  get(row) { return row.get ? row.get(this.look) : this.look[row.key]; }
   set(key, val, scroll = false) {
-    const colorChange = this.look[key] !== val && /^#/.test(val);
-    this.look[key] = val;
+    const row = CATS[this.cat].rows.find((r) => r.key === key);
+    const colorChange = (row ? this.get(row) : this.look[key]) !== val && /^#/.test(val);
+    if (row?.put) row.put(this.look, val); else this.look[key] = val;
+    // autre vetement : ses propres couleurs d'origine
+    if (key === 'top') delete this.look.topCols;
+    if (key === 'bottom') delete this.look.bottomCols;
     this.onChange(this.look);
     if (key === 'run') this.onPreview?.(val);
     this.mark(scroll);
@@ -227,7 +246,7 @@ export class Creator {
   step(d) {
     const row = CATS[this.cat].rows[this.row];
     const ids = row.colors ? row.colors : row.opts.map((o) => o[0]);
-    let i = ids.indexOf(this.look[row.key]);
+    let i = ids.indexOf(this.get(row));
     i = i < 0 ? 0 : (i + d + ids.length) % ids.length;
     this.set(row.key, ids[i], true);
   }

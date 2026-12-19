@@ -51,7 +51,7 @@ const text = (c, s, x, y, size, col, w = TW) => { c.fillStyle = col; c.font = `b
 const fur = (c, x0, y0, x1, y1, col, n = 120, len = 7) => { c.strokeStyle = col; c.lineWidth = 1.6; for (let i = 0; i < n; i++) { const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0); c.beginPath(); c.moveTo(x, y); c.lineTo(x + (rnd() - 0.5) * 4, y + len * (0.6 + rnd() * 0.6)); c.stroke(); } };
 // bord dechire : dents irregulieres vers le bas a partir de y
 const torn = (c, w, y, col, h = 10) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); for (let x = 0; x <= w; x += 8) c.lineTo(x, y + rnd() * h); c.lineTo(w, 0); c.closePath(); c.fill(); };
-const bandages = (c, w, h, base) => { fill(c, base, w, h); for (let y = 0; y < h; y += 7) { c.fillStyle = shade(base, 0.86 + rnd() * 0.1); c.save(); c.translate(0, y); c.rotate((rnd() - 0.5) * 0.08); c.fillRect(-10, 0, w + 20, 5); c.restore(); c.fillStyle = 'rgba(80,60,30,0.25)'; c.fillRect(0, y + 5, w, 1); } };
+const bandages = (c, w, h, base, seam = '#50381e') => { fill(c, base, w, h); for (let y = 0; y < h; y += 7) { c.fillStyle = shade(base, 0.86 + rnd() * 0.1); c.save(); c.translate(0, y); c.rotate((rnd() - 0.5) * 0.08); c.fillRect(-10, 0, w + 20, 5); c.restore(); c.globalAlpha = 0.3; c.fillStyle = seam; c.fillRect(0, y + 5, w, 1); c.globalAlpha = 1; } };
 const chain = (c, w, h, base) => { fill(c, base, w, h); c.strokeStyle = 'rgba(40,44,50,0.65)'; c.lineWidth = 1; for (let y = 0; y < h; y += 5) for (let x = (y / 5) % 2 ? 2.5 : 0; x < w; x += 5) { c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.stroke(); } };
 const vstripes = (c, w, h, col, step, width) => { c.fillStyle = col; for (let x = 0; x < w; x += step) c.fillRect(x, 0, width, h); };
 const hstripes = (c, w, h, col, step, width, y0 = 0) => { c.fillStyle = col; for (let y = y0; y < h; y += step) c.fillRect(0, y, w, width); };
@@ -244,7 +244,7 @@ export const TOPS = [
     for (let i = 0; i < 7; i++) { c.fillStyle = 'rgba(120,40,20,0.5)'; c.beginPath(); c.ellipse(rnd() * TW, rnd() * TH, 5, 3, rnd() * 3, 0, 7); c.fill(); }
     c.fillStyle = k[0]; c.beginPath(); c.moveTo(0, TH); for (let x = 0; x <= TW; x += 8) c.lineTo(x, TH - 6 - rnd() * 16); c.lineTo(TW, TH); c.fill(); vcollar(c, cx, 22, k[0]); },
     sleeve(c, k) { fill(c, k[1], 64, 64); c.fillStyle = k[0]; c.beginPath(); c.moveTo(0, 64); for (let x = 0; x <= 64; x += 8) c.lineTo(x, 30 + rnd() * 16); c.lineTo(64, 64); c.fill(); } },
-  { id: 'momie', name: 'Momie', cols: ['#e3d6b4'], draw(c, k) { bandages(c, TW, TH, k[0]); }, sleeve(c, k) { bandages(c, 64, 64, k[0]); } },
+  { id: 'momie', name: 'Momie', cols: ['#e3d6b4', '#50381e'], draw(c, k) { bandages(c, TW, TH, k[0], k[1]); }, sleeve(c, k) { bandages(c, 64, 64, k[0], k[1]); } },
   { id: 'ninja', name: 'Ninja', cols: ['#1b1b22', '#b3261e', '#3a3a46'], draw(c, k) {
     fill(c, k[0], TW, TH); noise(c, TW, TH, 0.04); c.fillStyle = k[2]; c.beginPath(); c.moveTo(cx - 30, 0); c.lineTo(cx + 10, 90); c.lineTo(cx + 22, 90); c.lineTo(cx - 18, 0); c.fill();
     c.fillStyle = k[1]; c.fillRect(0, TH - 28, TW, 12); c.fillRect(cx + 10, TH - 18, 8, 18);
@@ -312,10 +312,10 @@ export const BOTTOMS = [
     const g = c.createLinearGradient(0, 0, 0, L1); g.addColorStop(0, shade(k[0], 0.75)); g.addColorStop(0.55, k[0]); g.addColorStop(1, shade(k[0], 0.7)); c.fillStyle = g; c.fillRect(0, 0, L1, L1);
     for (let y = 0; y < L1; y += 2) { c.fillStyle = 'rgba(255,255,255,0.05)'; c.fillRect(0, y, L1, 1); } noise(c, L1, L1, 0.07, 500);
     const st = k[1] + 'e6'; stitch(c, 30, 0, 30, L1, st); stitch(c, 98, 0, 98, L1, st); stitch(c, lc - 14, 12, lc + 10, 26, st); stitch(c, lc + 16, 10, lc + 16, 26, st); } },
-  { id: 'short', name: 'Short', cols: ['#c9b48a'], cut: 42, draw(c, k) { fill(c, k[0], L1, L1); c.fillStyle = shade(k[0], 0.84); c.fillRect(0, 47, L1, 5); stitch(c, 0, 44, L1, 44, 'rgba(90,70,40,0.8)'); } },
-  { id: 'cargo', name: 'Cargo', cols: ['#7a7550'], draw(c, k) {
+  { id: 'short', name: 'Short', cols: ['#c9b48a', '#5a4628'], cut: 42, draw(c, k) { fill(c, k[0], L1, L1); c.fillStyle = shade(k[0], 0.84); c.fillRect(0, 47, L1, 5); stitch(c, 0, 44, L1, 44, k[1]); } },
+  { id: 'cargo', name: 'Cargo', cols: ['#7a7550', '#6a6645'], draw(c, k) {
     fill(c, k[0], L1, L1); noise(c, L1, L1, 0.06, 500);
-    for (const x of [32]) { c.fillStyle = shade(k[0], 0.87); c.fillRect(x - 13, 44, 26, 28); c.fillStyle = shade(k[0], 0.74); c.fillRect(x - 14, 42, 28, 8); stitch(c, x - 13, 72, x + 13, 72, 'rgba(40,35,20,0.8)'); }
+    for (const x of [32]) { c.fillStyle = k[1]; c.fillRect(x - 13, 44, 26, 28); c.fillStyle = shade(k[1], 0.85); c.fillRect(x - 14, 42, 28, 8); stitch(c, x - 13, 72, x + 13, 72, 'rgba(40,35,20,0.8)'); }
     stitch(c, 0, 12, L1, 12, 'rgba(40,35,20,0.6)'); } },
   { id: 'jogging', name: 'Jogging', cols: ['#1e3a7a', '#ffffff'], draw(c, k) {
     fill(c, k[0], L1, L1); c.fillStyle = k[1]; for (const d of [-7, 0, 7]) c.fillRect(32 + d - 1.5, 0, 3, L1); c.fillStyle = shade(k[0], 0.76); c.fillRect(0, L1 - 12, L1, 12); } },
@@ -323,8 +323,8 @@ export const BOTTOMS = [
   { id: 'treillis', name: 'Treillis', cols: ['#6b7a3a', '#4a5a2a', '#8a7a4a', '#2f3520'], draw(c, k) {
     fill(c, k[0], L1, L1); blobs(c, L1, L1, [k[1], k[2], k[3], shade(k[0], 1.15)], 26, 6, 13);
     c.strokeStyle = k[3]; c.lineWidth = 2; c.strokeRect(20, 46, 24, 26); } },
-  { id: 'chevalier', name: 'Chevalier (mailles + genouillères)', cols: ['#8d939b'], draw(c, k) {
-    chain(c, L1, L1, k[0]); const g = c.createRadialGradient(lc, 62, 2, lc, 62, 18); g.addColorStop(0, '#e4e7eb'); g.addColorStop(1, shade(k[0], 0.9)); c.fillStyle = g; c.beginPath(); c.ellipse(lc, 62, 17, 14, 0, 0, 7); c.fill(); } },
+  { id: 'chevalier', name: 'Chevalier (mailles + genouillères)', cols: ['#8d939b', '#e4e7eb'], draw(c, k) {
+    chain(c, L1, L1, k[0]); const g = c.createRadialGradient(lc, 62, 2, lc, 62, 18); g.addColorStop(0, k[1]); g.addColorStop(1, shade(k[0], 0.9)); c.fillStyle = g; c.beginPath(); c.ellipse(lc, 62, 17, 14, 0, 0, 7); c.fill(); } },
   { id: 'pyjama', name: 'Pyjama rayé', cols: ['#eaf2ff', '#6f9be0'], draw(c, k) { fill(c, k[0], L1, L1); vstripes(c, L1, L1, k[1], 12, 5); c.fillStyle = shade(k[1], 0.9); c.fillRect(0, L1 - 8, L1, 8); } },
 
   { id: 'police', name: 'Police (bande)', cols: ['#1e2f5e', '#8fb3dd'], draw(c, k) { fill(c, k[0], L1, L1); c.fillStyle = k[1]; c.fillRect(30, 0, 5, L1); c.fillStyle = shade(k[0], 0.7); c.fillRect(22, 50, 20, 22); stitch(c, lc - 10, 10, lc + 4, 22, 'rgba(255,255,255,0.3)'); } },
@@ -333,20 +333,20 @@ export const BOTTOMS = [
     fill(c, k[0], L1, L1); noise(c, L1, L1, 0.04, 400); for (const y of [70, 100]) { c.fillStyle = k[1]; c.fillRect(0, y, L1, 6); c.fillStyle = k[2]; c.fillRect(0, y + 6, L1, 3); } c.fillStyle = shade(k[0], 1.4); c.fillRect(18, 30, 26, 24); } },
   { id: 'militaire', name: 'Militaire (désert)', cols: ['#c8b48a', '#a48e62', '#7c6a46', '#4a3a26'], legwear: 'bottes', draw(c, k) {
     fill(c, k[0], L1, L1); blobs(c, L1, L1, [k[1], k[2], shade(k[0], 1.08)], 22, 6, 12); c.fillStyle = k[3]; c.fillRect(18, 44, 28, 26); c.fillStyle = shade(k[3], 1.3); c.fillRect(18, 44, 28, 6); } },
-  { id: 'blanc', name: 'Pantalon blanc (médical)', cols: ['#f7f9fb'], draw(c, k) { fill(c, k[0], L1, L1); stitch(c, 32, 0, 32, L1, 'rgba(0,0,0,0.12)'); } },
-  { id: 'medical', name: 'Pantalon de bloc', cols: ['#7fc4d9'], draw(c, k) { fill(c, k[0], L1, L1); c.fillStyle = shade(k[0], 0.85); c.fillRect(20, 46, 22, 20); c.fillRect(0, L1 - 8, L1, 8); } },
-  { id: 'costume', name: 'Pantalon de costume', cols: ['#2b2b33'], draw(c, k) { fill(c, k[0], L1, L1); c.fillStyle = shade(k[0], 1.25); c.fillRect(lc - 1, 6, 2, L1); stitch(c, 32, 0, 32, L1, 'rgba(255,255,255,0.12)'); } },
+  { id: 'blanc', name: 'Pantalon blanc (médical)', cols: ['#f7f9fb', '#d6dade'], draw(c, k) { fill(c, k[0], L1, L1); stitch(c, 32, 0, 32, L1, k[1]); } },
+  { id: 'medical', name: 'Pantalon de bloc', cols: ['#7fc4d9', '#6ca7b8'], draw(c, k) { fill(c, k[0], L1, L1); c.fillStyle = k[1]; c.fillRect(20, 46, 22, 20); c.fillRect(0, L1 - 8, L1, 8); } },
+  { id: 'costume', name: 'Pantalon de costume', cols: ['#2b2b33', '#363640'], draw(c, k) { fill(c, k[0], L1, L1); c.fillStyle = k[1]; c.fillRect(lc - 1, 6, 2, L1); stitch(c, 32, 0, 32, L1, 'rgba(255,255,255,0.12)'); } },
   { id: 'salopette', name: 'Ouvrier (genouillères)', cols: ['#f0a11c', '#3a3a3a'], draw(c, k) {
     fill(c, k[0], L1, L1); noise(c, L1, L1, 0.05, 400); c.fillStyle = k[1]; c.beginPath(); c.roundRect(lc - 15, 52, 30, 24, 6); c.fill(); c.fillStyle = shade(k[0], 0.8); c.fillRect(22, 30, 20, 30); c.fillStyle = '#c0c4cc'; c.fillRect(26, 26, 4, 10); } },
-  { id: 'prisonnier', name: 'Prisonnier', cols: ['#f08a24'], draw(c, k) { fill(c, k[0], L1, L1); stitch(c, 32, 0, 32, L1, 'rgba(0,0,0,0.25)'); } },
+  { id: 'prisonnier', name: 'Prisonnier', cols: ['#f08a24', '#b4671b'], draw(c, k) { fill(c, k[0], L1, L1); stitch(c, 32, 0, 32, L1, k[1]); } },
   { id: 'voleur', name: 'Cambrioleur (rayé)', cols: ['#f2f2f2', '#1b1b1f'], draw(c, k) { fill(c, k[0], L1, L1); hstripes(c, L1, L1, k[1], 16, 8, 4); } },
   { id: 'cowboy', name: 'Cowboy (jambières de cuir)', cols: ['#4f73ad', '#7a4b2a', '#e8dcc0'], legwear: 'bottes', draw(c, k) {
     fill(c, k[0], L1, L1); noise(c, L1, L1, 0.06, 400); c.fillStyle = k[1]; c.fillRect(4, 0, 84, L1);
     c.fillStyle = k[2]; for (let y = 6; y < L1; y += 8) { c.fillRect(2, y, 6, 2); c.fillRect(84, y, 6, 2); } stitch(c, 10, 0, 10, L1, 'rgba(240,220,180,0.8)'); } },
-  { id: 'pirate', name: 'Pirate (déchiré)', cols: ['#7a5a3a'], draw(c, k) {
+  { id: 'pirate', name: 'Pirate (déchiré)', cols: ['#7a5a3a', '#5b4430'], draw(c, k) {
     fill(c, k[0], L1, L1); noise(c, L1, L1, 0.06, 500); c.clearRect(0, 70, L1, L1);
     c.fillStyle = k[0]; c.beginPath(); c.moveTo(0, 60); for (let x = 0; x <= L1; x += 10) c.lineTo(x, 66 + rnd() * 18); c.lineTo(L1, 60); c.fill();
-    c.fillStyle = shade(k[0], 0.75); c.fillRect(44, 22, 16, 14); stitch(c, 44, 22, 60, 36, 'rgba(240,220,180,0.8)'); } },
+    c.fillStyle = k[1]; c.fillRect(44, 22, 16, 14); stitch(c, 44, 22, 60, 36, 'rgba(240,220,180,0.8)'); } },
   { id: 'loupgarou', name: 'Loup-garou (poils + short déchiré)', cols: ['#6f4a2e', '#3f6fd8'], draw(c, k) {
     fill(c, k[0], L1, L1); fur(c, 0, 0, L1, L1, shade(k[0], 0.7), 340, 7); fur(c, 0, 0, L1, L1, shade(k[0], 1.25), 120, 6);
     c.fillStyle = k[1]; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 40); for (let x = 0; x <= L1; x += 8) c.lineTo(x, 40 + rnd() * 18); c.lineTo(L1, 0); c.fill(); } },
@@ -357,7 +357,7 @@ export const BOTTOMS = [
     fill(c, k[0], L1, L1); noise(c, L1, L1, 0.08, 600); c.clearRect(0, 80, L1, L1);
     c.fillStyle = k[0]; c.beginPath(); c.moveTo(0, 70); for (let x = 0; x <= L1; x += 8) c.lineTo(x, 76 + rnd() * 18); c.lineTo(L1, 70); c.fill();
     for (let i = 0; i < 3; i++) { c.fillStyle = k[1]; c.beginPath(); c.ellipse(rnd() * L1, 20 + rnd() * 40, 7, 5, rnd() * 3, 0, 7); c.fill(); } }, skin: '#7f9a6a' },
-  { id: 'momie', name: 'Momie', cols: ['#e3d6b4'], draw(c, k) { bandages(c, L1, L1, k[0]); } },
+  { id: 'momie', name: 'Momie', cols: ['#e3d6b4', '#50381e'], draw(c, k) { bandages(c, L1, L1, k[0], k[1]); } },
   { id: 'ninja', name: 'Ninja', cols: ['#1b1b22', '#3a3a46'], draw(c, k) { fill(c, k[0], L1, L1); noise(c, L1, L1, 0.04, 300); c.fillStyle = k[1]; for (let y = 92; y < L1; y += 7) { c.save(); c.translate(0, y); c.rotate(0.08); c.fillRect(-4, 0, L1 + 8, 3); c.restore(); } } },
   { id: 'romain', name: 'Soldat romain (lanières)', cols: ['#b3261e', '#6b3c22', '#e8c04a'], draw(c, k) {
     fill(c, k[0], L1, L1); c.clearRect(0, 40, L1, L1); for (let x = 0; x < L1; x += 12) { c.fillStyle = k[1]; c.fillRect(x, 6, 8, 34); dot(c, x + 4, 36, 2, k[2]); }
@@ -402,6 +402,13 @@ function defaults(kind, p) {
     ? { cols: [...(p?.cols || ['#f2f2f2'])], relief: 1.2, auto: 100, sleeves: p?.sleeves || 'longues', sleeveColor: '', shape: { w: 100, d: 100, arm: 100, ...p?.shape } }
     : { cols: [...(p?.cols || ['#2b2b33'])], relief: 1.2, auto: 100, cut: p?.cut || 0, legwear: p?.legwear || 'pantalon', shape: { leg: 100, skirtLen: 100, skirtFlare: 100, ...p?.shape } };
 }
+// couleurs choisies dans le createur de figurine (look.topCols / look.bottomCols) par-dessus celles du vetement
+export function wornClothing(kind, id, cols) {
+  const it = clothing(kind, id); if (!it) return null;
+  if (cols?.length) it.cols = it.cols.map((c, i) => cols[i] || c);
+  return it;
+}
+
 // listes pour le createur : [id, nom] (tableaux mis a jour sur place quand les creations changent)
 export const TOP_OPTS = [], BOTTOM_OPTS = [];
 export function refreshOptions() {

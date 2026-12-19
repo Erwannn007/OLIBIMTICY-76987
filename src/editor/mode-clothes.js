@@ -132,7 +132,7 @@ export function clothesMode({ fig, changed, commit, toast, showLook, creator, hi
   }
 
   // ---------------------------------------------------------------- figurine
-  function wear() { showLook(kind === 'haut' ? { top: sel.haut } : { bottom: sel.bas }); }
+  function wear() { showLook(kind === 'haut' ? { top: sel.haut, topCols: undefined } : { bottom: sel.bas, bottomCols: undefined }); }
   function redraw() { fig.drawClothes(); drawFlat(); }
   function drawFlat() {
     const c = fig[view === 'relief' ? 'bump' : 'cloth'];
