@@ -54,11 +54,11 @@ export const WEAPON_ZERO = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, size: 100, w
 // position de depart dans la main droite : cylindre vertical dans la main en C, plaque au-dessus du poing,
 // canon vers l'avant (face detaillee vers le haut)
 export const WEAPON_DEFAULTS = {
-  fusil: { x: 4.1, y: 9.5, z: -52.9, rx: -83.5, ry: -180, rz: -90, size: 131 },   // reglage valide le 2026-12-19 (ligne ARMES)
+  fusil: { x: 4.1, y: 9.5, z: -63, rx: -83.5, ry: -180, rz: -90, size: 131 },   // reglage valide le 2026-12-19 (ligne ARMES)
   pistolet: { x: 3.6, y: -0.3, z: 16.2, rx: -91.5, size: 118 },   // reglage valide le 2026-12-19 (ligne ARMES)
   katana: { x: 2.7, y: 6.6, z: 10.7, rx: -87.5, size: 111 },     // facon 1, validee le 2026-12-19
   katana2: { y: 5.9, z: -11.2, rx: 94.5, ry: -150, size: 111 },  // facon 2, validee le 2026-12-19
-  zabuza: {},                                                    // facon 1 = position de depart (validee le 2026-12-19)
+  zabuza: { y: 9.4, z: -25.5, rx: 99, ry: -180, size: 201 },   // facon 1, validee le 2026-12-19 (2e ligne ARMES)
   zabuza2: { y: 4.2, z: 56.9, rx: -90, size: 201 },              // facon 2, validee le 2026-12-19
   excalibur: { y: 3.3, z: 17.4, rx: -90, size: 124, colors: { WP_Excalibur_Or: '#e6b400', WP_Excalibur_Gemmes: '#ff0000' } },   // validee le 2026-12-19
   chevalier: { z: 11.2, rx: -91, size: 111, colors: { WP_EpeeChevalier_Or: '#b3b3b3' } },   // facon 1, validee le 2026-12-19
