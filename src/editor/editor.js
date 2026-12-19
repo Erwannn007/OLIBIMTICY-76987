@@ -136,7 +136,7 @@ export function openEditor({ studio, creator, toggleHD, start = 'pieces' }) {
   // action ponctuelle (bouton, touche) : une etape d'historique a elle seule
   function commit() { clearTimeout(timer); timer = 0; const s = snap(); if (s !== hist[pos]) { hist.splice(pos + 1); hist.push(s); pos = hist.length - 1; } refreshOut(); }
   let mode = null;
-  const ctx = { studio, creator, fig, changed, commit, toast, showLook, el, gizmo, copyAnims: () => copyText(exportAnims(), 'Animations'), copyWeapons: () => copyText(exportWeapons(), 'Armes') };
+  const ctx = { studio, creator, fig, changed, commit, toast, showLook, el, gizmo, copyAnims: () => copyText(exportAnims(), 'Animations'), copyAnim: (name) => copyText('ANIMS ' + JSON.stringify(loadAnims().filter((x) => x.name === name)), `Animation « ${name} »`), copyWeapons: () => copyText(exportWeapons(), 'Armes') };
   const modes = { pieces: piecesMode(ctx), arms: armsMode(ctx), weapon: weaponMode(ctx), anim: animMode(ctx) };
   function setMode(id) {
     if (mode) mode.hide?.();

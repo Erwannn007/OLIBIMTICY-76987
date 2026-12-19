@@ -13,6 +13,31 @@ export let RUN_STYLES = [];
 export let COMBAT = [];       // animations « viser » / « frapper » (avec les armes cochees dans l'editeur)
 const HOLD = new Set();       // « viser » sans boucle : la pose de fin reste tant qu'on vise   // types de course faits dans l'editeur (choisis dans le createur, onglet Style)
 
+let BASE_CLIPS = [];
+const CUSTOM_ONCE = new Set();
+// animations faites dans l'editeur : relues au chargement, et des que l'editeur en enregistre (sans recharger la page)
+function loadCustomAnims() {
+  const custom = loadAnims().filter((a) => !BUILTIN.includes(a.name) && a.keys.length);
+  GESTURES = custom.filter((a) => animType(a) === 'geste');
+  RUN_STYLES = custom.filter((a) => animType(a) === 'course');
+  COMBAT = custom.filter((a) => ['viser', 'frapper'].includes(animType(a)));
+  registerRuns(RUN_STYLES.map((a) => a.name));
+  for (const n of CUSTOM_ONCE) ONCE.delete(n);
+  CUSTOM_ONCE.clear(); HOLD.clear();
+  CLIPS = [...BASE_CLIPS];
+  for (const a of custom) {
+    CLIPS.push(buildClip(a, HIPS_REST));
+    const t = animType(a);
+    if (t === 'frapper' || (t === 'geste' && !a.loop)) { ONCE.add(a.name); CUSTOM_ONCE.add(a.name); }
+    if (t === 'viser' && !a.loop) HOLD.add(a.name);
+  }
+}
+let animT = 0;
+addEventListener('olibimticy-anims', () => {
+  clearTimeout(animT);
+  animT = setTimeout(() => { if (!HIPS_REST) return; loadCustomAnims(); for (const f of ALL) f.setupActions(); }, 250);
+});
+
 export async function loadFigureAsset(url) {
   const gltf = await new GLTFLoader().loadAsync(url);
   TEMPLATE = gltf.scene;
@@ -27,17 +52,8 @@ export async function loadFigureAsset(url) {
     clip.tracks.push(new THREE.VectorKeyframeTrack('corps.position', [0], CORPS_REST.p.toArray()),
       new THREE.QuaternionKeyframeTrack('corps.quaternion', [0], CORPS_REST.q.toArray()));
   }
-  const custom = loadAnims().filter((a) => !BUILTIN.includes(a.name) && a.keys.length);
-  GESTURES = custom.filter((a) => animType(a) === 'geste');
-  RUN_STYLES = custom.filter((a) => animType(a) === 'course');
-  COMBAT = custom.filter((a) => ['viser', 'frapper'].includes(animType(a)));
-  registerRuns(RUN_STYLES.map((a) => a.name));
-  for (const a of custom) {
-    CLIPS.push(buildClip(a, HIPS_REST));
-    const t = animType(a);
-    if (t === 'frapper' || (t === 'geste' && !a.loop)) ONCE.add(a.name);
-    if (t === 'viser' && !a.loop) HOLD.add(a.name);
-  }
+  BASE_CLIPS = CLIPS;
+  loadCustomAnims();
   // les pieces presentes dans le GLB (y compris importees depuis des STL) apparaissent dans le createur
   const ids = { Hair: new Set(), Hat: new Set(), Beard: new Set() };
   TEMPLATE.traverse((o) => { const m = o.isMesh && o.name.match(/^(Hair|Hat|Beard)_([a-z0-9]+)/); if (m) ids[m[1]].add(m[2]); });
@@ -125,6 +141,7 @@ export function setEdits(meshKey, ops) {
 }
 // relit tout depuis le stockage (annuler / retablir de l'editeur) et reapplique sur toutes les figurines
 export function reloadStores() {
+  dispatchEvent(new Event('olibimticy-anims'));   // animations relues aussi (annuler / retablir, tout remettre a zero)
   const arms = JSON.parse(localStorage.getItem(STORE_KEYS.arms) || '{}');
   for (const k of Object.keys(ARM_TUNE)) delete ARM_TUNE[k];
   Object.assign(ARM_TUNE, ARM_DEFAULTS, arms);
@@ -338,11 +355,7 @@ export class Figure {
 
     this.mixer = new THREE.AnimationMixer(this.model);
     this.actions = {};
-    for (const clip of CLIPS) {
-      const a = this.mixer.clipAction(clip);
-      if (ONCE.has(clip.name) || HOLD.has(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
-      this.actions[clip.name] = a;
-    }
+    this.setupActions();
     this.current = null;
     this.oneShot = null;
     this.mixer.addEventListener('finished', (e) => {
@@ -360,6 +373,27 @@ export class Figure {
     this.ai = { t: Math.random() * 3, goal: null };
     this.sitting = false;
     this.setLook(look);
+  }
+
+  // une action par animation ; celles qui ont change sont refaites, celles qui ont disparu retirees
+  setupActions() {
+    const keep = new Set();
+    for (const clip of CLIPS) {
+      keep.add(clip.name);
+      const old = this.actions[clip.name];
+      if (old?.getClip() === clip) continue;
+      const wasCurrent = old && old === this.current;
+      if (old) { old.stop(); this.mixer.uncacheAction(old.getClip()); }
+      const a = this.mixer.clipAction(clip);
+      if (ONCE.has(clip.name) || HOLD.has(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+      this.actions[clip.name] = a;
+      if (wasCurrent) { this.current = null; this.oneShot = null; this.play(BUILTIN.includes(this.base) ? this.base : 'Idle', 0, true); }
+    }
+    for (const [n, a] of Object.entries(this.actions)) {
+      if (keep.has(n)) continue;
+      if (a === this.current) { this.current = null; this.oneShot = null; this.play('Idle', 0, true); }
+      a.stop(); this.mixer.uncacheAction(a.getClip()); delete this.actions[n];
+    }
   }
 
   setLook(look) {
@@ -451,12 +485,14 @@ export class Figure {
 
   // animation de combat (« viser » ou « frapper ») pour l'arme tenue : celles cochees pour cette arme
   // (ou pour sa façon de tenir de base, ou « mains nues » sans arme) ; au hasard s'il y en a plusieurs
-  combatAnim(type) {
+  // force (« frapper ») : 'rapide' ou 'lourd' ; renvoie la definition de l'animation (nom, duree, degats...)
+  combatAnim(type, force = 'rapide') {
     const w = this.look.weapon, id = CUSTOM[w]?.base || w;
-    const of = (k) => COMBAT.filter((a) => animType(a) === type && (a.armes || []).includes(k) && this.actions[a.name]);
+    const of = (k) => COMBAT.filter((a) => animType(a) === type && (a.armes || []).includes(k) && this.actions[a.name]
+      && (type !== 'frapper' || (a.force || 'rapide') === force));
     let list = id ? of(id) : of('mains');
     if (!list.length && id && weaponBase(id) !== id) list = of(weaponBase(id));
-    return list.length ? list[Math.floor(Math.random() * list.length)].name : null;
+    return list.length ? list[Math.floor(Math.random() * list.length)] : null;
   }
 
   // animation de course de cette figurine (choisie dans le createur), « Run » du jeu par defaut

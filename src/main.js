@@ -8,6 +8,7 @@ import { Studio, Thumbs } from './studio.js';
 import { randomLook, DEFAULT_LOOK } from './look.js';
 import { Armory } from './armory.js';
 import { weaponName } from './weapons.js';
+import { Combat } from './combat.js';
 
 const SAVE_KEY = 'olibimticy.v1';
 const WALK = 1.6, RUN = 3.6, GRAV = 18, JUMP_V = 5.2;
@@ -50,6 +51,7 @@ const world = new World(scene);
 const input = new Input();
 const figures = [];
 let player = null;
+const combat = new Combat(scene, { toast: (m) => toast(m), getPlayer: () => player });
 let editing = null; // { mode: 'new'|'edit', fig }
 resize();
 const studio = new Studio();
@@ -64,6 +66,7 @@ function addFigure(look, x, z) {
   f.pos.set(x, 0, z);
   f.heading = f.targetHeading = Math.random() * Math.PI * 2;
   f.inv = [];   // inventaire d'armes (ids) ; l'arme tenue = f.look.weapon
+  combat.init(f);
   scene.add(f.root);
   figures.push(f);
   return f;
@@ -288,10 +291,13 @@ function noCombatAnim(f, type) {
   const w = f.look.weapon ? weaponName(f.look.weapon) : 'mains nues';
   toast(`Pas d'animation « ${type} » pour ${w} : crée-la dans l'éditeur (onglet Anim)`);
 }
-function strike(f) {
-  const n = f.combatAnim('frapper');
-  if (!n) { noCombatAnim(f, 'frapper'); return; }
-  f.emoting = null; f.oneShot = null; f.play(n, 0.08, true); f.oneShot = n;
+// coup rapide (J) ou lourd (L) : le coup lourd fait plus de degats et repousse plus loin
+function strike(f, force = 'rapide') {
+  if (f.pendingHit) return;
+  const a = f.combatAnim('frapper', force);
+  if (!a) { noCombatAnim(f, force === 'lourd' ? 'frapper (lourd)' : 'frapper'); return; }
+  f.emoting = null; f.oneShot = null; f.play(a.name, 0.06, true); f.oneShot = a.name;
+  combat.strike(f, a);
 }
 function stopAim(f) { if (!f.aiming) return; f.aiming = null; if (!f.oneShot) f.play('Idle', 0.15, true); else f.base = 'Idle'; }
 
@@ -311,17 +317,19 @@ function updatePlayer(f, dt) {
   if (input.lastDevice === 'pad' && input.pressed('aim') && onGround && !f.aiming && trySit(f)) return;
   if (input.held('aim') && onGround) {
     if (!f.aiming) {
-      const n = f.combatAnim('viser');
+      const n = f.combatAnim('viser')?.name;
       if (n) { f.aiming = n; f.emoting = null; f.oneShot = null; f.play(n, 0.12, true); }
       else noCombatAnim(f, 'viser');
     }
     if (f.aiming) {
       if (mv.m > 0.05) f.targetHeading = Math.atan2(dx, dz);
       if (input.pressed('hit')) strike(f);   // en visant, Frapper joue l'animation puis on revient en visee
+      if (input.pressed('heavy')) strike(f, 'lourd');
       return;
     }
   } else stopAim(f);
   if (input.pressed('hit') && onGround && !(input.lastDevice === 'pad' && armory.near)) strike(f);
+  if (input.pressed('heavy') && onGround) strike(f, 'lourd');
   const running = input.held('run');
   const speed = (running ? RUN : WALK) * Math.max(mv.m, mv.m > 0.05 ? 0.35 : 0);
   if (mv.m > 0.05) {
@@ -484,9 +492,10 @@ function frame(t) {
     if (input.pressed('spawn')) spawnRandom();
     if (input.pressed('next')) nextFigure();
     if (input.pressed('pixel')) cyclePixel();
-    if (!editing) updatePlayer(player, dt);
+    if (!editing && player.ko <= 0) updatePlayer(player, dt);
   }
-  for (const f of figures) if (f !== player && f !== editing?.fig) updateNPC(f, dt);
+  for (const f of figures) if (f !== player && f !== editing?.fig && f.ko <= 0) updateNPC(f, dt);
+  if (!editing) combat.update(dt, figures);
   physics(dt);
   for (const f of figures) f.update(dt);
   if (!editing) armory.update(dt, t);

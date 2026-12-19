@@ -11,7 +11,7 @@ const R = THREE.MathUtils.radToDeg;
 const esc = (s) => String(s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 const round = (v, n = 2) => +(+v).toFixed(n);
 
-export function animMode({ fig, changed, toast, copyAnims, showLook, gizmo }) {
+export function animMode({ fig, changed, toast, copyAnims, copyAnim, showLook, gizmo }) {
   let list = loadAnims();
   if (!list.length) list.push(newAnim('Geste'));
   let ai = 0, active = null, bone = 'armR', time = 0, playing = false, action = null, clip = null, clipboard = null, shown = false;
@@ -35,6 +35,8 @@ export function animMode({ fig, changed, toast, copyAnims, showLook, gizmo }) {
       <label>Mouvement <select class="a-ease"><option value="doux">doux</option><option value="lineaire">linéaire</option></select></label>
     </div>
     <label class="at-pick" title="Geste = barre des gestes · Course = choisie dans le créateur (Maj) · Viser = tant qu'on tient Viser (K) · Frapper = Frapper (J)"><span>Sert à</span><select class="a-type">${ANIM_TYPES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>
+    <div class="at-row at-fields a-hit"><label title="Rapide = touche J · Lourd = touche L">Coup <select class="a-force"><option value="rapide">rapide (J)</option><option value="lourd">lourd (L)</option></select></label>
+      <label title="Points de vie retirés à la figurine touchée (elle en a 100)">Dégâts <input class="a-degats" type="number" min="0" max="100" step="1"></label></div>
     <div class="a-with-box"><p class="ed-note a-with-note"></p>
       <div class="at-row a-with">${[['mains', '✊ Mains nues'], ...WEAPONS].map(([id, n]) => `<button data-with="${id}">${esc(n)}</button>`).join('')}</div></div>
     <h3>Timeline</h3>
@@ -61,7 +63,8 @@ export function animMode({ fig, changed, toast, copyAnims, showLook, gizmo }) {
       <button data-a="mirLR">Copier G → D (miroir)</button>
       <button data-a="mirRL">Copier D → G (miroir)</button>
     </div>
-    <div class="at-row"><button data-a="copyanims" class="primary">Copier les animations (pour Claude)</button></div>`;
+    <div class="at-row"><button data-a="copyanim" class="primary" title="Seulement l'animation affichée : Claude ne change qu'elle">Copier cette animation (pour Claude)</button>
+      <button data-a="copyanims" title="Toutes les animations d'un coup">Copier toutes les animations</button></div>`;
   const $ = (s) => root.querySelector(s);
   const scrub = $('.a-scrub'), sliders = $('.at-sliders'), keysEl = $('.at-keys');
 
@@ -86,7 +89,7 @@ export function animMode({ fig, changed, toast, copyAnims, showLook, gizmo }) {
 
   // ---------------------------------------------------------------- interface
   function drawList() {
-    $('.a-list').innerHTML = list.map((a, i) => `<option value="${i}">${esc(a.name)}${{ course: ' 🏃', viser: ' 🎯', frapper: ' 👊' }[animType(a)] || (a.loop ? ' ↻' : '')}</option>`).join('');
+    $('.a-list').innerHTML = list.map((a, i) => `<option value="${i}">${esc(a.name)}${{ course: ' 🏃', viser: ' 🎯', frapper: a.force === 'lourd' ? ' 💥' : ' 👊' }[animType(a)] || (a.loop ? ' ↻' : '')}</option>`).join('');
     $('.a-list').value = ai;
     $('.a-from').innerHTML = `<option value="">Copier depuis…</option>${BUILTIN.map((n) => `<option value="b:${n}">${n} (jeu)</option>`).join('')}${list.map((a, i) => `<option value="l:${i}">${esc(a.name)}</option>`).join('')}`;
   }
@@ -94,6 +97,9 @@ export function animMode({ fig, changed, toast, copyAnims, showLook, gizmo }) {
     if (shown) showLook({ weapon: A().arme || '' });
     const type = animType(A()), combat = type === 'viser' || type === 'frapper';
     $('.a-type').value = type;
+    $('.a-hit').style.display = type === 'frapper' ? '' : 'none';
+    $('.a-force').value = A().force || 'rapide';
+    $('.a-degats').value = A().degats ?? (A().force === 'lourd' ? 25 : 10);
     $('.a-with-note').textContent = combat
       ? `Coche avec quoi la figurine joue cette animation (plusieurs possibles). En jeu : ${type === 'viser' ? 'tenir K / Viser' : 'J / Frapper'} avec l'arme en main.`
       : 'Arme tenue pendant l\'animation (facultatif) : coche-la pour la voir et la faire bouger (articulation « Arme »).';
@@ -263,7 +269,7 @@ export function animMode({ fig, changed, toast, copyAnims, showLook, gizmo }) {
     if (t === 'geste') delete A().type; else A().type = t;
     A().run = t === 'course'; if (!A().run) delete A().run;
     if (t === 'course') A().loop = true;
-    if (t === 'frapper') A().loop = false;
+    if (t === 'frapper') { A().loop = false; A().force ||= 'rapide'; A().degats ??= 10; }
     // viser / frapper sans rien de coche : mains nues par defaut
     if ((t === 'viser' || t === 'frapper') && !(A().armes || []).length) A().armes = A().arme ? [A().arme] : ['mains'];
     drawList(); drawFields(); rebuild();
@@ -280,6 +286,13 @@ export function animMode({ fig, changed, toast, copyAnims, showLook, gizmo }) {
     showLook({ weapon: A().arme || '' }); if (A().arme && id === A().arme) bone = 'arme';
     drawFields(); drawBone(); rebuild();
   }
+  $('.a-force').onchange = () => {
+    const was = A().degats ?? (A().force === 'lourd' ? 25 : 10), def = { rapide: 10, lourd: 25 };
+    A().force = $('.a-force').value;
+    if (was === def[A().force === 'lourd' ? 'rapide' : 'lourd']) A().degats = def[A().force];   // degats par defaut suivent le coup
+    drawList(); drawFields(); saveAnims(list); changed();
+  };
+  $('.a-degats').onchange = () => { A().degats = THREE.MathUtils.clamp(Math.round(+$('.a-degats').value || 0), 0, 100); drawFields(); saveAnims(list); changed(); };
   scrub.oninput = () => { setPlaying(false); seek(+scrub.value); };
   $('.a-kt').onchange = () => { active.t = round(THREE.MathUtils.clamp(+$('.a-kt').value || 0, 0, A().dur), 3); drawKeys(); rebuild(); seek(active.t); };
 
@@ -303,6 +316,7 @@ export function animMode({ fig, changed, toast, copyAnims, showLook, gizmo }) {
       const k = poseKey(t); A().keys.push(k); pick(k, false); rebuild();
     }
     if (a === 'copyanims') copyAnims();
+    if (a === 'copyanim') { saveAnims(list); copyAnim(A().name); }
     if (a === 'selall') { sel = new Set(A().keys); drawKeys(); drawBone(); }
     if (a === 'delkey') deleteKeys();
     if (a === 'copykeys') copyKeys();
