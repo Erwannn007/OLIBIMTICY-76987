@@ -568,12 +568,12 @@ function frame(t) {
     if (location.hash.includes('body')) creator.setView('body');
     if (location.hash.includes('hd')) { studioHD = true; resize(false); }
   }
-  // editeur (#edit ; #arms, #hair, #arme, #anim ouvrent directement l'onglet correspondant)
-  const ed = location.hash.match(/#(edit|arms|hair|anim|arme)/);
+  // editeur (#edit ; #arms, #hair, #arme, #anim, #vetements ouvrent directement l'onglet correspondant)
+  const ed = location.hash.match(/#(edit|arms|hair|anim|arme|vetements)/);
   if (ed) {
     if (!editing) openCreator('edit');
     const { openEditor } = await import('./editor/editor.js');
-    openEditor({ studio, creator, start: { arms: 'arms', hair: 'pieces', anim: 'anim', arme: 'weapon', edit: null }[ed[1]],
+    openEditor({ studio, creator, start: { arms: 'arms', hair: 'pieces', anim: 'anim', arme: 'weapon', vetements: 'clothes', edit: null }[ed[1]],
       toggleHD: () => { studioHD = !studioHD; resize(false); } });
   }
   window.game = { figures, world, cam, openCreator, spawnRandom, armory };

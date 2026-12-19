@@ -2,6 +2,7 @@
 // Tactile/souris : on touche. Clavier : fleches (choisir), Tab (onglet), Entree (valider), Echap (annuler), G (hasard), V (vue).
 // Manette : croix/stick (choisir), LB/RB (onglet), A (ligne suivante), Start (valider), B (annuler), Y (hasard), X (vue), stick droit (tourner).
 import { SKINS, HAIR_COLORS, CLOTH, HAIRS, HATS, EYES, BEARDS, PATTERNS, LEGWEAR, RUNS, randomLook } from './look.js';
+import { TOP_OPTS, BOTTOM_OPTS } from './clothes.js';
 
 const CATS = [
   { id: 'visage', label: 'Visage', view: 'head', rows: [
@@ -18,11 +19,13 @@ const CATS = [
     { key: 'hatColor', label: 'Couleur', colors: CLOTH },
   ] },
   { id: 'haut', label: 'Haut', view: 'torso', rows: [
+    { key: 'top', label: 'Vêtement', opts: TOP_OPTS, view: 'torso' },
     { key: 'shirt', label: 'Couleur', colors: CLOTH },
     { key: 'pattern', label: 'Motif', opts: PATTERNS, view: 'torso' },
     { key: 'shirt2', label: 'Couleur du motif', colors: CLOTH },
   ] },
   { id: 'bas', label: 'Bas', view: 'legs', rows: [
+    { key: 'bottom', label: 'Vêtement', opts: BOTTOM_OPTS, view: 'legs' },
     { key: 'legwear', label: 'Type', opts: LEGWEAR, view: 'legs' },
     { key: 'pants', label: 'Couleur', colors: CLOTH },
     { key: 'shoes', label: 'Chaussures', colors: CLOTH },

@@ -1,5 +1,5 @@
 // Editeur unique (ouvrir le jeu avec #edit ; #arms, #hair et #anim ouvrent directement le bon onglet).
-// Onglets : Pieces (pieces entieres et bouts de pieces), Bras, Arme (placement dans la main), Anim. Annuler / retablir communs a tout l'editeur.
+// Onglets : Pieces (pieces entieres et bouts de pieces), Bras, Arme (placement dans la main), Anim, Vetements (createur de hauts et de bas). Annuler / retablir communs a tout l'editeur.
 // Tout est enregistre sur l'appareil (localStorage). Pour Claude, deux copies separees :
 //   onglet Anim -> « Copier les animations » = ANIMS [...] ; onglet Arme -> « Copier les armes » = ARMES {...} ;
 //   « Plus » -> « Copier pieces, bouts et bras » = OLIBIMTICY {...}
@@ -10,12 +10,14 @@ import { piecesMode } from './mode-pieces.js';
 import { armsMode } from './mode-arms.js';
 import { animMode } from './mode-anim.js';
 import { weaponMode } from './mode-weapon.js';
+import { clothesMode } from './mode-clothes.js';
+import { CLOTHES_KEY } from '../clothes.js';
 import { WEAPONS, WEAPON_ZERO, weaponTune } from '../weapons.js';
 import { Gizmo } from './gizmo.js';
 import { setTint, setXray, xrayOn } from './tint.js';
 
 const ANIM_KEY = 'olibimticy.anims';
-const KEYS = [STORE_KEYS.arms, STORE_KEYS.parts, STORE_KEYS.edits, STORE_KEYS.weapons, ANIM_KEY];
+const KEYS = [STORE_KEYS.arms, STORE_KEYS.parts, STORE_KEYS.edits, STORE_KEYS.weapons, ANIM_KEY, CLOTHES_KEY];
 const ANGLES = [['Face', 0], ['3/4', -0.75], ['Profil', -Math.PI / 2], ['Dos', Math.PI], ['Dessus', null]];
 const COLORS = [['skin', 'Peau'], ['hairColor', 'Cheveux'], ['shirt', 'Haut'], ['pants', 'Bas'], ['hatColor', 'Chapeau'], ['bg', 'Fond']];
 const CONTRAST = { skin: '#f6cfae', hairColor: '#f0a11c', shirt: '#2c63c9', pants: '#5b5b66', hatColor: '#e0392f', bg: '#20232b' };
@@ -32,7 +34,7 @@ export function openEditor({ studio, creator, toggleHD, start = 'pieces' }) {
   el.classList.add('ed', 'anim');
   el.innerHTML = `
     <div class="ed-head"><h2>Éditeur</h2>
-      <div class="ed-tabs"><button data-mode="pieces">Pièces</button><button data-mode="arms">Bras</button><button data-mode="weapon">Arme</button><button data-mode="anim">Anim</button></div></div>
+      <div class="ed-tabs"><button data-mode="pieces">Pièces</button><button data-mode="arms">Bras</button><button data-mode="weapon">Arme</button><button data-mode="anim">Anim</button><button data-mode="clothes">Vêtements</button></div></div>
     <div class="at-row ed-tools">
       <button data-a="undo" title="Ctrl+Z">↶ Annuler</button><button data-a="redo" title="Ctrl+Y">↷ Rétablir</button>
       <button data-a="xray" title="X : voir à travers les autres pièces">Rayons X</button>
@@ -136,8 +138,8 @@ export function openEditor({ studio, creator, toggleHD, start = 'pieces' }) {
   // action ponctuelle (bouton, touche) : une etape d'historique a elle seule
   function commit() { clearTimeout(timer); timer = 0; const s = snap(); if (s !== hist[pos]) { hist.splice(pos + 1); hist.push(s); pos = hist.length - 1; } refreshOut(); }
   let mode = null;
-  const ctx = { studio, creator, fig, changed, commit, toast, showLook, el, gizmo, copyAnims: () => copyText(exportAnims(), 'Animations'), copyAnim: (name) => copyText('ANIMS ' + JSON.stringify(loadAnims().filter((x) => x.name === name)), `Animation « ${name} »`), copyWeapons: () => copyText(exportWeapons(), 'Armes') };
-  const modes = { pieces: piecesMode(ctx), arms: armsMode(ctx), weapon: weaponMode(ctx), anim: animMode(ctx) };
+  const ctx = { studio, creator, fig, changed, commit, toast, showLook, el, gizmo, copyAnims: () => copyText(exportAnims(), 'Animations'), copyAnim: (name) => copyText('ANIMS ' + JSON.stringify(loadAnims().filter((x) => x.name === name)), `Animation « ${name} »`), copyWeapons: () => copyText(exportWeapons(), 'Armes'), hitAt: (x, y) => hitAt(x, y) };
+  const modes = { pieces: piecesMode(ctx), arms: armsMode(ctx), weapon: weaponMode(ctx), anim: animMode(ctx), clothes: clothesMode(ctx) };
   function setMode(id) {
     if (mode) mode.hide?.();
     mode = modes[id];

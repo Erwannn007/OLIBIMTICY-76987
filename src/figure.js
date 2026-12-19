@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { drawFace, drawTorso, registerParts, registerRuns } from './look.js';
+import { clothing, drawTop, drawBottom } from './clothes.js';
 import { loadAnims, buildClip, BUILTIN, animType, CORPS_REST } from './anims.js';
 import { WEAPONS, WEAPON_TUNE, WEAPON_KEY, weaponTune, loadWeapons, applyWeaponColors, weaponTemplate, weaponGrip, weaponBase, CUSTOM } from './weapons.js';
 
@@ -53,6 +54,7 @@ export async function loadFigureAsset(url) {
       new THREE.QuaternionKeyframeTrack('corps.quaternion', [0], CORPS_REST.q.toArray()));
   }
   BASE_CLIPS = CLIPS;
+  clothUVs(TEMPLATE);
   loadCustomAnims();
   // les pieces presentes dans le GLB (y compris importees depuis des STL) apparaissent dans le createur
   const ids = { Hair: new Set(), Hat: new Set(), Beard: new Set() };
@@ -70,6 +72,57 @@ export async function loadFigureAsset(url) {
   if (!head.isEmpty()) FIG_SCALE = FIG_HEIGHT / (head.max.y - body.min.y);
   await loadWeapons((color) => new THREE.MeshToonMaterial({ gradientMap: TOON, color }));
   return gltf;
+}
+
+// UV des vetements (le modele n'en a que pour la tete et le torse) : cylindre autour de chaque piece, devant au
+// milieu (u = 0.5), haut de la piece en haut de la texture. Jambes et manches : la piece de droite lit la moitie
+// gauche de la texture, celle de gauche la moitie droite ; le bassin lit la bande du haut (ceinture) ; jupe : tout.
+// Les triangles a cheval sur la couture du dos recoivent des sommets doubles (u + 1, texture repetee).
+function clothUVs(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const kind = o.material.name, g = o.geometry;
+    if (!['Pants', 'Shirt', 'Skirt'].includes(kind) || g.attributes.uv) return;
+    g.computeBoundingBox();
+    const b = g.boundingBox, P = g.attributes.position, n = P.count;
+    const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, y0 = b.min.y, y1 = b.max.y;
+    const hips = o.name === 'Hips', side = kind === 'Skirt' || hips ? (hips ? 'R' : '') : cx < 0 ? 'R' : 'L';
+    const uu = new Float32Array(n), vv = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      uu[i] = Math.atan2(P.getX(i) - cx, P.getZ(i) - cz) / (2 * Math.PI) + 0.5;
+      const t = (y1 - P.getY(i)) / (y1 - y0);
+      vv[i] = hips ? 0.01 + 0.06 * t : t;
+    }
+    // couture : doubler les sommets des triangles qui la traversent
+    const extra = [];
+    if (g.index) {
+      const idx = g.index.array, dup = new Map();
+      for (let f = 0; f < idx.length; f += 3) {
+        const a = idx[f], bb = idx[f + 1], c = idx[f + 2];
+        if (Math.max(uu[a], uu[bb], uu[c]) - Math.min(uu[a], uu[bb], uu[c]) < 0.5) continue;
+        for (let j = 0; j < 3; j++) {
+          const v = idx[f + j]; if (uu[v] >= 0.5) continue;
+          if (!dup.has(v)) { dup.set(v, n + extra.length); extra.push(v); }
+          idx[f + j] = dup.get(v);
+        }
+      }
+      if (extra.length) {
+        for (const [name, at] of Object.entries(g.attributes)) {
+          const sz = at.itemSize, arr = new at.array.constructor((n + extra.length) * sz);
+          arr.set(at.array); extra.forEach((v, k) => { for (let q = 0; q < sz; q++) arr[(n + k) * sz + q] = at.array[v * sz + q]; });
+          g.setAttribute(name, new THREE.BufferAttribute(arr, sz, at.normalized));
+        }
+        g.index.needsUpdate = true;
+      }
+    }
+    const N = n + extra.length, uv = new Float32Array(N * 2);
+    for (let i = 0; i < N; i++) {
+      const src = i < n ? i : extra[i - n], u = uu[src] + (i < n ? 0 : 1);
+      uv[i * 2] = side === 'R' ? u * 0.5 : side === 'L' ? 0.5 + u * 0.5 : u;
+      uv[i * 2 + 1] = vv[src];
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  });
 }
 
 // rampe toon 3 tons => ombrage en aplats, ideal pour le pixel art
@@ -274,6 +327,18 @@ export class Figure {
     this.faceTex = new THREE.CanvasTexture(this.faceCanvas);
     this.torsoTex = new THREE.CanvasTexture(this.torsoCanvas);
     for (const t of [this.faceTex, this.torsoTex]) { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
+    this.torsoTex.wrapS = THREE.RepeatWrapping;   // les UV du torse depassent 1 a la couture du dos
+    // vetements : couleur + relief pour le torse, les manches et les jambes
+    this.cloth = {}; this.bump = {}; this.clothTex = {}; this.bumpTex = {};
+    for (const k of ['torso', 'sleeve', 'legs']) {
+      this.cloth[k] = k === 'torso' ? this.torsoCanvas : document.createElement('canvas');
+      this.bump[k] = document.createElement('canvas');
+      this.clothTex[k] = k === 'torso' ? this.torsoTex : new THREE.CanvasTexture(this.cloth[k]);
+      this.bumpTex[k] = new THREE.CanvasTexture(this.bump[k]);
+      for (const t of [this.clothTex[k], this.bumpTex[k]]) { t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; }
+      this.clothTex[k].colorSpace = THREE.SRGBColorSpace;
+    }
+    this.shape = {};
 
     const toon = (opts = {}) => new THREE.MeshToonMaterial({ gradientMap: TOON, ...opts });
     this.mats = {
@@ -350,7 +415,9 @@ export class Figure {
       parent.add(piv); piv.add(off); off.position.copy(c).negate();
       for (const o of list) off.add(o);
       const meshes = []; for (const o of list) o.traverse((x) => { if (x.isMesh) meshes.push(x); });
-      this.parts[key] = { piv, c, meshes };
+      const bx = new THREE.Box3(); for (const o of list) bx.expandByObject(o);
+      const hy = Math.abs(parent.worldToLocal(bx.max.clone()).y - parent.worldToLocal(bx.min.clone()).y) / 2;
+      this.parts[key] = { piv, c, meshes, hy };
       if (!PIECE_MESHES[key]) {
         PIECE_MESHES[key] = meshes.map((x, i) => { const mk = `${key}/${i}`; GEOS[mk] = { geo: x.geometry, piece: key }; return mk; });
         for (const mk of PIECE_MESHES[key]) rebuildGeo(mk);
@@ -408,15 +475,44 @@ export class Figure {
     M.skin.color.set(L.skin); M.hair.color.set(L.hairColor); M.shirt.color.set(L.shirt);
     M.pants.color.set(L.pants); M.shoes.color.set(L.shoes); M.hat.color.set(L.hatColor); M.skirt.color.set(L.pants);
     drawFace(this.faceCanvas, L); this.faceTex.needsUpdate = true;
-    drawTorso(this.torsoCanvas, L); this.torsoTex.needsUpdate = true;
+    this.drawClothes();
     for (const [id, list] of Object.entries(this.hairs)) for (const o of list) o.visible = id === L.hair && !HIDE_HAIR.has(L.hat);
     for (const [id, list] of Object.entries(this.hats)) for (const o of list) o.visible = id === L.hat;
     for (const [id, list] of Object.entries(this.beards)) for (const o of list) o.visible = id === L.beard;
-    if (this.skirt) this.skirt.visible = L.legwear === 'jupe';
-    const boots = L.legwear === 'bottes' && this.boots.length;
+    const legwear = this.clothBottom?.legwear || L.legwear;
+    if (this.skirt) this.skirt.visible = legwear === 'jupe';
+    const boots = legwear === 'bottes' && this.boots.length;
     for (const o of this.legs) o.visible = !boots;
     for (const o of this.boots) o.visible = !!boots;
     this.showWeapon(L.weapon);
+  }
+
+  // vetements (src/clothes.js) : textures, relief et forme 3D ; sans vetement choisi = motif simple + couleurs
+  drawClothes() {
+    const L = this.look, M = this.mats;
+    const top = clothing('haut', L.top), bot = clothing('bas', L.bottom);
+    this.clothTop = top; this.clothBottom = bot;
+    const late = () => { if (this.look === L) this.drawClothes(); };
+    if (top) drawTop(top, L, this.cloth, this.bump, late); else drawTorso(this.torsoCanvas, L);
+    if (bot) drawBottom(bot, L, this.cloth, this.bump, late);
+    const set = (m, map, bump, scale, color) => {
+      const changed = (m.map !== map) || (m.bumpMap !== bump);
+      m.map = map; m.bumpMap = bump; m.bumpScale = scale;
+      if (map && map !== this.torsoTex) m.color.set('#ffffff'); else if (color) m.color.set(color);
+      if (changed) m.needsUpdate = true;
+    };
+    set(M.torso, this.torsoTex, top ? this.bumpTex.torso : null, top?.relief || 0);
+    set(M.shirt, top ? this.clothTex.sleeve : null, top ? this.bumpTex.sleeve : null, top?.relief || 0, L.shirt);
+    set(M.pants, bot ? this.clothTex.legs : null, bot ? this.bumpTex.legs : null, bot?.relief || 0, L.pants);
+    set(M.skirt, bot ? this.clothTex.legs : null, bot ? this.bumpTex.legs : null, bot?.relief || 0, L.pants);
+    for (const t of [...Object.values(this.clothTex), ...Object.values(this.bumpTex)]) t.needsUpdate = true;
+    // forme 3D : largeur / epaisseur du torse, des manches, des jambes ; longueur et evasement de la jupe
+    const ts = top?.shape || {}, bs = bot?.shape || {}, pc = (v) => (v ?? 100) / 100;
+    const leg = [pc(bs.leg), 1, pc(bs.leg)];
+    this.shape = { Torso: [pc(ts.w), 1, pc(ts.d)], LegL: leg, LegR: leg, LegBootsL: leg, LegBootsR: leg,
+      Skirt: [pc(bs.skirtFlare), pc(bs.skirtLen), pc(bs.skirtFlare)] };
+    this.armThick = pc(ts.arm);
+    if (this.parts) { this.applyPartTune(); this.applyTune(); }
   }
 
   // arme tenue (id de WEAPONS ou rien) : le modele est clone a la premiere utilisation
@@ -447,7 +543,8 @@ export class Figure {
 
   applyTune(T = ARM_TUNE) {
     const r = THREE.MathUtils.degToRad, k = 0.001;
-    const sc = new THREE.Vector3(T.armSize / 100, (T.armSize / 100) * (T.armLen / 100), T.armSize / 100);
+    const th = this.armThick || 1;
+    const sc = new THREE.Vector3(T.armSize / 100 * th, (T.armSize / 100) * (T.armLen / 100), T.armSize / 100 * th);
     const hs = T.handSize / 100;
     for (const t of this.tune) {
       const s = t.s;
@@ -473,7 +570,10 @@ export class Figure {
       const T = partTune(key), s = T.size / 100;
       p.piv.position.set(p.c.x + T.x * k, p.c.y + T.y * k, p.c.z + T.z * k);
       p.piv.rotation.set(-r(T.rx), r(T.ry), r(T.rz));
-      p.piv.scale.set(s * T.w / 100, s * T.h / 100, s * T.d / 100);
+      const sh = this.shape?.[key] || [1, 1, 1];
+      p.piv.scale.set(s * T.w / 100 * sh[0], s * T.h / 100 * sh[1], s * T.d / 100 * sh[2]);
+      // jupe plus longue : elle descend, le haut reste a la taille
+      if (sh[1] !== 1) p.piv.position.y -= p.hy * (sh[1] - 1) * s * T.h / 100;
       p.piv.visible = !T.hide && !VIEW_HIDDEN.has(key);
     }
   }
@@ -591,7 +691,8 @@ export class Figure {
   dispose() {
     ALL.delete(this);
     this.root.removeFromParent();
-    this.faceTex.dispose(); this.torsoTex.dispose();
+    this.faceTex.dispose();
+    for (const t of [...Object.values(this.clothTex), ...Object.values(this.bumpTex)]) t.dispose();
     for (const m of Object.values(this.mats)) m.dispose();
   }
 }

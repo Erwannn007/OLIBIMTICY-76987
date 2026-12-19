@@ -36,12 +36,13 @@ blender -b /tmp/figure.blend --python tools/blender/render_preview.py -- /tmp/pr
 Pour ajouter une coiffure ou un chapeau, crée un objet `Hair_<id>` ou `Hat_<id>` dans le script, puis ajoute `<id>` dans `src/look.js`.
 
 ## Éditeur (`#edit`)
-Ouvre le jeu avec `#edit` (`#arms`, `#hair`, `#arme` et `#anim` ouvrent directement l'onglet voulu). Tout est enregistré sur l'appareil.
+Ouvre le jeu avec `#edit` (`#arms`, `#hair`, `#arme`, `#anim` et `#vetements` ouvrent directement l'onglet voulu). Tout est enregistré sur l'appareil.
 - **Pièces** : clic sur la figurine ou dans la liste (Ctrl/Maj = plusieurs). Position, rotation, taille, largeur/hauteur/profondeur, épaisseur. Masquer (vue), isoler, retirer du jeu.
   Mode **Bouts de pièce** : rectangle dans la vue (Maj ajoute, Alt enlève), clic = morceau relié, puis déplacer / tourner / étirer / gonfler / supprimer ce bout.
 - **Bras** : bras et mains.
 - **Arme** : place chaque arme dans la main droite (position, rotation, taille, épaisseur / hauteur / longueur, couleurs ; flèches dans la vue). « Copier les armes » = `ARMES {...}` → `WEAPON_DEFAULTS` (`src/weapons.js`). Modèles : `assets/weapons/*.glb`, sources Blender dans `assets/source/weapons/`, liste dans `src/weapons.js`.
 - **Anim** (règles à respecter : [ANIMATIONS.md](ANIMATIONS.md)) : gestes, combat, et types de course (case « type de course » : choisi dans le créateur, onglet Style, joué avec Maj). Clés multi-sélection, glisser, copier/coller, supprimer ; clic sur la figurine = articulation. Case « Arme » : arme tenue pendant l'animation, articulation « Arme » pour la faire bouger.
+- **Vêtements** : créateur de hauts et de bas (`src/clothes.js` : 45 hauts, 33 bas). Couleurs, manches, type de bas, forme 3D (torse, manches, jambes, jupe), relief (bosse / creux), peinture sur la figurine ou sur le patron (pinceau, gomme, tampons, texte, symétrie). « Copier les vêtements » = `VETEMENTS {...}` → `CLOTHES_SAVED` (`src/clothes.js`).
 - Commun : Ctrl+Z / Ctrl+Y (annuler / rétablir), « ↺ Tout remettre à zéro » (= réglage validé), Rayons X.
 - Deux copies pour Claude : onglet Anim → « Copier les animations » = `ANIMS [...]` → `SAVED_ANIMS` (`src/anims.js`) ;
   « Plus » → « Copier pièces, bouts et bras » = `OLIBIMTICY {"bras","pieces","bouts"}` → `ARM_DEFAULTS`, `PART_DEFAULTS`, `EDIT_DEFAULTS` (`src/figure.js`).

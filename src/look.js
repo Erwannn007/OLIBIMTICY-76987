@@ -1,4 +1,5 @@
 // Catalogue des options d'apparence + generation aleatoire.
+import { TOPS, BOTTOMS } from './clothes.js';
 // Les ids de cheveux / chapeaux correspondent aux objets Hair_<id> / Hat_<id> du GLB (tools/blender/build_figure.py).
 
 export const SKINS = ['#f6cfae', '#efb48e', '#e09a70', '#c47d52', '#9a5b36', '#6b3c22'];
@@ -59,6 +60,9 @@ export function randomLook() {
     shirt2: pick(CLOTH),
     legwear: long && Math.random() < 0.35 ? 'jupe' : Math.random() < 0.25 ? 'bottes' : 'pantalon',
     pants: pick(CLOTH),
+    // vetements tout faits (src/clothes.js) pour une partie des passants
+    top: Math.random() < 0.45 ? pick(TOPS).id : 'none',
+    bottom: Math.random() < 0.4 ? pick(BOTTOMS).id : 'none',
     shoes: pick(['#2b2b33', '#6b3c22', '#f2f2f2', '#8a5330', '#d8302b', '#1e3a7a']),
   };
 }
@@ -66,7 +70,7 @@ export function randomLook() {
 export const DEFAULT_LOOK = {
   name: 'Toi', skin: '#efb48e', hair: 'classique', hairColor: '#3b1c0c', hat: 'none', hatColor: '#d8302b',
   eyes: 'simples', beard: 'none', shirt: '#f2f2f2', pattern: 'uni', shirt2: '#2c63c9',
-  legwear: 'pantalon', pants: '#f2f2f2', shoes: '#f2f2f2', run: 'Run',
+  legwear: 'pantalon', pants: '#f2f2f2', shoes: '#f2f2f2', run: 'Run', top: 'none', bottom: 'none',
 };
 
 // ----------------------------------------------------------------------------- textures canvas
