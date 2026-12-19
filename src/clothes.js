@@ -445,6 +445,8 @@ export function drawTop(item, L, cv, bump, onLate) {
   if (cut < 64) { o.fillStyle = L.skin; o.fillRect(0, cut, 64, 64 - cut); if (cut) { o.fillStyle = 'rgba(0,0,0,0.12)'; o.fillRect(0, cut - 3, 64, 3); } }
   mirrorHalves(s, one, 64, 64);
   if (paint && paint.height > TH) s.drawImage(paint, 0, TH, SW, SH, 0, 0, SW, SH);   // manches peintes : sous le torse dans le calque
+  emboss(cv.torso, item, 0, TW, TH, onLate);
+  emboss(cv.sleeve, item, TH, SW, SH, onLate);
   reliefOf(bump.torso, cv.torso, item, 0, TH, onLate);
   reliefOf(bump.sleeve, cv.sleeve, item, TH, SH, onLate);
   return ready;
@@ -463,6 +465,7 @@ export function drawBottom(item, L, cv, bump, onLate) {
   mirrorHalves(c, one, 128, 128);
   const paint = LIVE[item.id]?.paint || layer(item.paint, onLate); if (item.paint && !paint) ready = false;
   if (paint) c.drawImage(paint, 0, 0, LW, LH, 0, 0, LW, LH);
+  emboss(cv.legs, item, 0, LW, LH, onLate);
   reliefOf(bump.legs, cv.legs, item, 0, LH, onLate);
   return ready;
 }
@@ -477,6 +480,32 @@ function reliefOf(out, src, item, y0, h, onLate) {
   c.globalAlpha = (item.auto ?? 100) / 100; c.filter = 'grayscale(1)'; c.drawImage(src, 0, 0); c.filter = 'none'; c.globalAlpha = 1;
   const b = LIVE[item.id]?.bump || layer(item.bump, onLate);
   if (b && b.height >= y0 + h) c.drawImage(b, 0, y0, out.width, h, 0, 0, out.width, out.height);
+}
+// relief peint, visible malgre l'ombrage en 3 tons : lumiere venant d'en haut a gauche, peinte dans la couleur
+// (blanc du calque = bosse : bord haut eclaire, bord bas dans l'ombre ; noir = creux, l'inverse)
+function emboss(canvas, item, y0, w0, h0, onLate) {
+  const b = LIVE[item.id]?.bump || layer(item.bump, onLate);
+  const k = (item.relief ?? 1.2) / 1.2;
+  if (!b || !k || b.height < y0 + h0) return;
+  const w = canvas.width, h = canvas.height;
+  const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h; const t = tmp.getContext('2d');
+  t.fillStyle = '#808080'; t.fillRect(0, 0, w, h); t.drawImage(b, 0, y0, w0, h0, 0, 0, w, h);
+  const H = t.getImageData(0, 0, w, h).data, c = canvas.getContext('2d'), img = c.getImageData(0, 0, w, h), d = img.data;
+  const at = (x, y) => H[((Math.min(h - 1, Math.max(0, y))) * w + ((x + w) % w)) * 4];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, v = H[i];
+    const slope = (at(x - 1, y - 1) + at(x, y - 1) - at(x + 1, y + 1) - at(x, y + 1)) * 0.9 * k;
+    if (!slope && v === 128) continue;
+    const add = slope + (v - 128) * 0.12 * k;
+    for (let q = 0; q < 3; q++) d[i + q] = Math.max(0, Math.min(255, d[i + q] + add));
+  }
+  c.putImageData(img, 0, 0);
+}
+// sculpture de la creation (calques vivants de l'editeur, sinon la liste enregistree)
+export function sculptData(item) {
+  const L = LIVE[item.id]?.sculpt;
+  if (L && Object.keys(L).length) return L;
+  return item.sculpt && Object.keys(item.sculpt).length ? item.sculpt : null;
 }
 function avgColor(c, w, h) {
   const d = c.getImageData(0, 0, w, h).data; let r = 0, g = 0, b = 0, n = 0;

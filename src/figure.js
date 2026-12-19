@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { drawFace, drawTorso, registerParts, registerRuns } from './look.js';
-import { clothing, drawTop, drawBottom } from './clothes.js';
+import { clothing, drawTop, drawBottom, sculptData } from './clothes.js';
 import { loadAnims, buildClip, BUILTIN, animType, CORPS_REST } from './anims.js';
 import { WEAPONS, WEAPON_TUNE, WEAPON_KEY, weaponTune, loadWeapons, applyWeaponColors, weaponTemplate, weaponGrip, weaponBase, CUSTOM } from './weapons.js';
 
@@ -54,6 +54,7 @@ export async function loadFigureAsset(url) {
       new THREE.QuaternionKeyframeTrack('corps.quaternion', [0], CORPS_REST.q.toArray()));
   }
   BASE_CLIPS = CLIPS;
+  subdivideClothes(TEMPLATE);
   clothUVs(TEMPLATE);
   loadCustomAnims();
   // les pieces presentes dans le GLB (y compris importees depuis des STL) apparaissent dans le createur
@@ -72,6 +73,31 @@ export async function loadFigureAsset(url) {
   if (!head.isEmpty()) FIG_SCALE = FIG_HEIGHT / (head.max.y - body.min.y);
   await loadWeapons((color) => new THREE.MeshToonMaterial({ gradientMap: TOON, color }));
   return gltf;
+}
+
+// Pieces de vetements (torse, bras, jambes, jupe) coupees une fois en 4 : assez de sommets pour les sculpter.
+// Les sommets d'origine gardent leur numero (les bouts de pieces de l'editeur restent valables) ; les nouveaux,
+// au milieu des aretes, sont ajoutes a la fin et suivent leurs deux parents (geo.userData.mid, voir rebuildGeo).
+function subdivideClothes(root) {
+  root.traverse((o) => {
+    if (!o.isMesh || !['Torso', 'Shirt', 'Pants', 'Skirt'].includes(o.material.name) || o.name === 'Hips') return;
+    const g = o.geometry; if (!g.index || g.userData.mid) return;
+    const idx = g.index.array, n = g.attributes.position.count, edges = new Map(), mid = [];
+    const at = (a, b) => { const k = a < b ? a * 1e6 + b : b * 1e6 + a; let m = edges.get(k); if (m === undefined) { m = n + mid.length / 2; edges.set(k, m); mid.push(a, b); } return m; };
+    const out = [];
+    for (let f = 0; f < idx.length; f += 3) {
+      const a = idx[f], b = idx[f + 1], c = idx[f + 2], ab = at(a, b), bc = at(b, c), ca = at(c, a);
+      out.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+    }
+    const N = n + mid.length / 2;
+    for (const [name, at0] of Object.entries(g.attributes)) {
+      const sz = at0.itemSize, src = at0.array, arr = new src.constructor(N * sz); arr.set(src);
+      for (let k = 0; k < mid.length / 2; k++) for (let q = 0; q < sz; q++) arr[(n + k) * sz + q] = (src[mid[2 * k] * sz + q] + src[mid[2 * k + 1] * sz + q]) / 2;
+      g.setAttribute(name, new THREE.BufferAttribute(arr, sz, at0.normalized));
+    }
+    g.setIndex(out);
+    g.userData.mid = { n, pairs: Int32Array.from(mid) };
+  });
 }
 
 // UV des vetements (le modele n'en a que pour la tete et le torse) : cylindre autour de chaque piece, devant au
@@ -124,6 +150,18 @@ function clothUVs(root) {
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   });
 }
+
+// sculpture : liste [[sommet, decalage x 1e5]] -> tableau ; groupes de sommets a la meme position
+function denseSculpt(list, n) { const d = new Float32Array(n); for (const [i, v] of list) if (i < n) d[i] = v / 1e5; return d; }
+const GROUPS = new WeakMap();
+function posGroups(geo) {
+  let g = GROUPS.get(geo); if (g) return g;
+  const P = geo.attributes.position, map = new Map(); g = new Int32Array(P.count);
+  for (let i = 0; i < P.count; i++) { const k = `${P.getX(i).toFixed(5)},${P.getY(i).toFixed(5)},${P.getZ(i).toFixed(5)}`; if (!map.has(k)) map.set(k, i); g[i] = map.get(k); }
+  GROUPS.set(geo, g); return g;
+}
+// sommet touche par la sculpture (ou voisin direct : on garde sinon la normale d'origine, plus douce)
+function near(d, i, grp) { return d[i] !== 0 || d[grp[i]] !== 0; }
 
 // rampe toon 3 tons => ombrage en aplats, ideal pour le pixel art
 export const TOON = (() => {
@@ -269,6 +307,12 @@ export function rebuildGeo(meshKey) {
       if (op.hide) hidden.add(i);
     }
   }
+  const M = geo.userData.mid;
+  if (M && ops.length) for (let k = 0; k < M.pairs.length / 2; k++) {
+    const i = M.n + k, p = M.pairs[2 * k], q = M.pairs[2 * k + 1];
+    for (let j = 0; j < 3; j++) a[i * 3 + j] = (a[p * 3 + j] + a[q * 3 + j]) / 2;
+    if (hidden.has(p) && hidden.has(q)) hidden.add(i);
+  }
   if (thick) for (let i = 0; i < a.length; i++) a[i] += st.dir[i] * thick;
   geo.attributes.position.needsUpdate = true;
   if (st.index) {
@@ -354,7 +398,8 @@ export class Figure {
       if (/^LegBoots/.test(o.name)) this.boots.push(o); else if (/^Leg[LR]/.test(o.name)) this.legs.push(o);
       if (!o.isMesh) return;
       o.castShadow = true; o.receiveShadow = false; // pas d'auto-ombre : la rampe toon suffit
-      o.material = this.mats[CATEGORY[o.material.name] || 'skin'];
+      o.userData.cat = CATEGORY[o.material.name] || 'skin';
+      o.material = this.mats[o.userData.cat];
       const m = o.name.match(/^(Hair|Hat|Beard)_([a-z0-9]+)/);
       if (m) (groups[m[1]][m[2]] ||= []).push(o);
       if (o.name === 'Skirt') this.skirt = o;
@@ -513,6 +558,39 @@ export class Figure {
       Skirt: [pc(bs.skirtFlare), pc(bs.skirtLen), pc(bs.skirtFlare)] };
     this.armThick = pc(ts.arm);
     if (this.parts) { this.applyPartTune(); this.applyTune(); }
+    this.refreshSculpt();
+  }
+
+  // sculpture des vetements (editeur, mode « Sculpter ») : chaque sommet sort ou rentre le long de sa normale.
+  // Les geometries sont partagees : une figurine qui porte un vetement sculpte recoit ses propres copies.
+  refreshSculpt() {
+    const want = new Map();
+    for (const [it, cats] of [[this.clothTop, ['torso', 'shirt']], [this.clothBottom, ['pants', 'skirt']]]) {
+      const sc = it && sculptData(it); if (!sc) continue;
+      this.model.traverse((o) => { if (o.isMesh && sc[o.name] && cats.includes(o.userData.cat)) want.set(o, sc[o.name]); });
+    }
+    this.sculpted ||= new Map();
+    for (const [o, shared] of this.sculpted) if (!want.has(o)) { o.geometry.dispose(); o.geometry = shared; this.sculpted.delete(o); }
+    for (const [o, off] of want) {
+      let shared = this.sculpted.get(o);
+      if (!shared) { shared = o.geometry; o.geometry = shared.clone(); this.sculpted.set(o, shared); }
+      const g = o.geometry, st = geoState(shared), n = shared.attributes.position.count;
+      const d = off instanceof Float32Array ? off : denseSculpt(off, n);
+      const pos = g.attributes.position.array; pos.set(shared.attributes.position.array);
+      for (let i = 0; i < n; i++) if (d[i]) for (let k = 0; k < 3; k++) pos[i * 3 + k] += st.dir[i * 3 + k] * d[i];
+      if (shared.index) g.setIndex(shared.index.clone());
+      g.attributes.position.needsUpdate = true;
+      // normales recalculees (le relief se voit a la lumiere), communes aux sommets doubles d'une meme position
+      const nor0 = shared.attributes.normal.array; g.computeVertexNormals();
+      const nor = g.attributes.normal.array, grp = posGroups(shared), acc = new Float32Array(nor.length);
+      for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) acc[grp[i] * 3 + k] += nor[i * 3 + k];
+      for (let i = 0; i < n; i++) {
+        const a = grp[i] * 3, l = Math.hypot(acc[a], acc[a + 1], acc[a + 2]) || 1;
+        for (let k = 0; k < 3; k++) nor[i * 3 + k] = near(d, i, grp) ? acc[a + k] / l : nor0[i * 3 + k];
+      }
+      g.attributes.normal.needsUpdate = true;
+      g.computeBoundingSphere(); g.computeBoundingBox();
+    }
   }
 
   // arme tenue (id de WEAPONS ou rien) : le modele est clone a la premiere utilisation
