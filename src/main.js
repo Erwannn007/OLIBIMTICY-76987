@@ -294,7 +294,8 @@ function noCombatAnim(f, type) {
 // coup rapide (J) ou lourd (L) : le coup lourd fait plus de degats et repousse plus loin
 function strike(f, force = 'rapide') {
   if (f.pendingHit) return;
-  const a = f.combatAnim('frapper', force);
+  // un seul type de coup fait pour cette arme : J et L le jouent tous les deux
+  const a = f.combatAnim('frapper', force) || f.combatAnim('frapper', force === 'lourd' ? 'rapide' : 'lourd');
   if (!a) { noCombatAnim(f, force === 'lourd' ? 'frapper (lourd)' : 'frapper'); return; }
   f.emoting = null; f.oneShot = null; f.play(a.name, 0.06, true); f.oneShot = a.name;
   combat.strike(f, a);
