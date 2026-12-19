@@ -297,7 +297,7 @@ function noCombatAnim(f, type) {
 const COMBO_WINDOW = 0.45, COMBO_AT = 0.8;
 function strike(f, force = 'rapide', chained = false) {
   if (!chained && force === 'rapide' && f.striking?.combo && strikePlaying(f)) { f.comboNext = true; return; }
-  if (f.pendingHit) return;
+  if (f.attack && f.attack.t < f.attack.dur * 0.5) return;   // pas de nouveau coup avant le milieu du precedent
   const step = force === 'rapide' && (chained || f.comboT > 0) ? (f.comboStep || 0) + 1 : 1;
   // un seul type de coup fait pour cette arme : J et L le jouent tous les deux
   const a = f.combatAnim('frapper', force, step) || f.combatAnim('frapper', force === 'lourd' ? 'rapide' : 'lourd');
@@ -527,6 +527,7 @@ function frame(t) {
   if (!editing) combat.update(dt, figures);
   physics(dt);
   for (const f of figures) f.update(dt);
+  if (!editing) combat.collide(dt, figures);   // apres l'animation : l'arme est a sa vraie place
   if (!editing) armory.update(dt, t);
 
   if (player && !editing) {

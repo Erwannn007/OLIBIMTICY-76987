@@ -535,10 +535,14 @@ export class Figure {
     for (const tr of clip.tracks) if (UPPER.has(tr.name.split('.')[0]) || tr.name === 'corps.quaternion') it[tr.name] = tr.createInterpolant();
     this.upper = { name, dur: clip.duration, it, t, fadeIn: t > 0 ? 0 : 0.08 };
   }
-  stopUpper() {
-    if (!this.upper) return;
-    this.upper = null;
-    this.armeNode.quaternion.identity(); this.armeNode.position.set(0, 0, 0);   // les animations du jeu ne bougent pas l'arme
+  stopUpper() { this.upper = null; }   // les articulations reprennent leur valeur au debut de la frame suivante
+  // remet les articulations comme le mixeur les avait laissees : il ne reecrit une articulation que si SA valeur change,
+  // donc sans ca une main tournee par le coup resterait tournee (et l'arme de travers) apres le coup
+  restoreUpper() {
+    const r = this.upperSaved;
+    if (!r) return;
+    for (const [o, prop, v] of r) o[prop].copy(v);
+    this.upperSaved = null;
   }
   applyUpper(dt) {
     const u = this.upper;
@@ -551,11 +555,13 @@ export class Figure {
       _qc.fromArray(u.it['corps.quaternion'].evaluate(u.t)).premultiply(_q.copy(CORPS_REST.q).invert());
       yaw = _e.setFromQuaternion(_qc).y;
     }
+    const saved = this.upperSaved = [];
     for (const [name, f] of Object.entries(u.it)) {
       const [b, prop] = name.split('.');
       if (b === 'corps') continue;
       const o = b === 'arme' ? this.armeNode : (this.bones ||= {})[b] ||= this.model.getObjectByName(b);
-      if (!o) continue;
+      if (!o || (prop !== 'quaternion' && prop !== 'position')) continue;
+      saved.push([o, prop, o[prop].clone()]);
       const v = f.evaluate(u.t);
       if (prop === 'quaternion') {
         _q.fromArray(v);
@@ -570,6 +576,7 @@ export class Figure {
   }
 
   update(dt) {
+    this.restoreUpper();
     this.mixer.update(dt);
     this.applyUpper(dt);
     // rotation douce vers le cap voulu
