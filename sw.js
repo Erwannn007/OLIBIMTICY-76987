@@ -1,5 +1,5 @@
 // Cache hors-ligne. Changer VERSION a chaque mise en ligne pour forcer la mise a jour.
-const VERSION = 'olibimticy-v18';
+const VERSION = 'olibimticy-v19';
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'assets/figure.glb', 'assets/weapons/fusil.glb', 'assets/weapons/pistolet.glb', 'assets/weapons/katana.glb', 'assets/weapons/zabuza.glb', 'assets/weapons/excalibur.glb', 'assets/weapons/chevalier.glb', 'assets/weapons/sniper.glb',
   'src/main.js', 'src/figure.js', 'src/look.js', 'src/world.js', 'src/input.js', 'src/pixel.js', 'src/creator.js', 'src/studio.js', 'src/anims.js', 'src/weapons.js', 'src/armory.js', 'src/combat.js',
@@ -15,7 +15,8 @@ self.addEventListener('activate', (e) => {
 // reseau d'abord (toujours la derniere version en ligne), cache si hors-ligne
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).then((r) => {
+  // no-cache : le navigateur redemande toujours au site si le fichier a change (sinon il garde ~10 min d'anciens fichiers)
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => {
     const copy = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); return r;
   }).catch(() => caches.match(e.request)));
 });

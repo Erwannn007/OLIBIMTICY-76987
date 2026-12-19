@@ -38,7 +38,13 @@ export function loadAnims() {
     // copie de l'appareil d'avant la case « type de course » : remplacee par la version validee
   for (const a of SAVED_ANIMS) { const i = list.findIndex((x) => x.name === a.name); if (i >= 0 && list[i].run === undefined && a.run) list[i] = structuredClone(a); }
   // copie de l'appareil d'avant la case « Coup » (rapide / lourd) : on reprend le coup et les degats valides
-  for (const a of SAVED_ANIMS) { const x = list.find((y) => y.name === a.name); if (x && a.force && !x.force) { x.force = a.force; x.degats ??= a.degats; } }
+  // copie de l'appareil d'avant « Sert à » / les cases d'armes / « Coup » : on reprend ces reglages valides
+  for (const a of SAVED_ANIMS) {
+    const x = list.find((y) => y.name === a.name); if (!x) continue;
+    if (a.type && !x.type) { x.type = a.type; x.armes ??= a.armes && [...a.armes]; }
+    if (a.type === 'frapper' && x.type === 'frapper' && !x.armes?.length) x.armes = [...(a.armes || [])];
+    if (a.force && !x.force) { x.force = a.force; x.degats ??= a.degats; }
+  }
   return list;
 }
 export function saveAnims(list, deleted = []) {
