@@ -6,6 +6,7 @@ import { PixelPass } from './pixel.js';
 import { Creator } from './creator.js';
 import { Studio, Thumbs } from './studio.js';
 import { randomLook, DEFAULT_LOOK } from './look.js';
+import { Armory } from './armory.js';
 
 const SAVE_KEY = 'olibimticy.v1';
 const WALK = 1.6, RUN = 3.6, GRAV = 18, JUMP_V = 5.2;
@@ -61,6 +62,7 @@ function addFigure(look, x, z) {
   const f = new Figure(look);
   f.pos.set(x, 0, z);
   f.heading = f.targetHeading = Math.random() * Math.PI * 2;
+  f.inv = [];   // inventaire d'armes (ids) ; l'arme tenue = f.look.weapon
   scene.add(f.root);
   figures.push(f);
   return f;
@@ -77,7 +79,8 @@ function freeSpot(cx = 0, cz = 0, spread = 10) {
 function save() {
   const data = {
     player: figures.indexOf(player),
-    figs: figures.map((f) => ({ look: f.look, x: +f.pos.x.toFixed(2), z: +f.pos.z.toFixed(2), h: +f.heading.toFixed(2) })),
+    figs: figures.map((f) => ({ look: f.look, x: +f.pos.x.toFixed(2), z: +f.pos.z.toFixed(2), h: +f.heading.toFixed(2), inv: f.inv })),
+    ...armory.dump(),
   };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch { /* quota */ }
 }
@@ -86,7 +89,11 @@ function loadSave() {
   try {
     const d = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (!d || !d.figs?.length) return false;
-    for (const s of d.figs) { const f = addFigure({ ...DEFAULT_LOOK, ...s.look }, s.x, s.z); f.heading = f.targetHeading = s.h || 0; }
+    armory.load(d);
+    for (const s of d.figs) {
+      const f = addFigure({ ...DEFAULT_LOOK, ...s.look }, s.x, s.z); f.heading = f.targetHeading = s.h || 0;
+      armory.fixInv(f, s.inv);
+    }
     player = figures[d.player] || figures[0];
     return true;
   } catch { return false; }
@@ -98,12 +105,13 @@ function control(f) {
   player = f;
   hud.name.textContent = f.look.name;
   toast(`Tu joues ${f.look.name}`);
+  if (armory.open) armory.render();
   save();
 }
 
 // ----------------------------------------------------------------------------- HUD
 const $ = (s) => document.querySelector(s);
-const hud = { name: $('#who-name'), toast: $('#toast'), pixelBtn: $('#pixel-btn') };
+const hud = { name: $('#who-name'), toast: $('#toast'), pixelBtn: $('#pixel-btn'), pickup: $('#pickup') };
 let toastT = 0;
 function toast(msg) { hud.toast.textContent = msg; hud.toast.classList.add('on'); toastT = 2.2; }
 hud.pixelBtn.textContent = PIXEL_MODES[pixelMode][1];
@@ -132,6 +140,14 @@ const creator = new Creator($('#creator'), {
   },
 });
 
+// armurerie : catalogue, armes posees sur la carte, inventaire de chaque figurine
+const armory = new Armory($('#armory'), {
+  scene, thumbs, toast, figures, getPlayer: () => player, save: () => save(),
+  onPickupHint: (name) => { hud.pickup.hidden = !name; if (name) hud.pickup.textContent = `Ramasser ${name}`; },
+});
+hud.pickup.addEventListener('pointerdown', (e) => e.stopPropagation());
+hud.pickup.addEventListener('click', (e) => { e.stopPropagation(); if (player && armory.near) armory.pickup(player, armory.near); });
+
 function removeFigure(f) {
   figures.splice(figures.indexOf(f), 1);
   f.dispose();
@@ -141,6 +157,7 @@ function removeFigure(f) {
 
 function openCreator(mode) {
   if (editing || !player) return;
+  if (armory.open) armory.close();
   const look = mode === 'new' ? randomLook() : { ...player.look };
   editing = { mode, fig: mode === 'edit' ? player : null };
   resize(false);
@@ -175,6 +192,7 @@ for (const b of document.querySelectorAll('[data-hud]')) {
     else if (a === 'pixel') cyclePixel();
     else if (a === 'help') $('#help').classList.toggle('open');
     else if (a === 'gestures') toggleGestureBar();
+    else if (a === 'armory') armory.toggle();
   });
 }
 // barre des gestes (animations faites dans l'editeur #anim)
@@ -211,6 +229,7 @@ const tmpV = new THREE.Vector3();
 canvas.addEventListener('click', (e) => {
   if (editing) return;
   const nx = (e.clientX / innerWidth) * 2 - 1, ny = -(e.clientY / innerHeight) * 2 + 1;
+  if (!armory.open && armory.pickAt(nx, ny, camera)) return;
   let best = null, bd = 0.09;
   for (const f of figures) {
     tmpV.copy(f.pos); tmpV.y += 0.5; tmpV.project(camera);
@@ -285,7 +304,10 @@ function updatePlayer(f, dt) {
   if (walkAct) walkAct.timeScale = THREE.MathUtils.clamp(speed / WALK, 0.5, 1.4);
   if (runAct) runAct.timeScale = THREE.MathUtils.clamp(speed / RUN * 1.2, 0.6, 1.3);
   if (input.pressed('jump') && grounded) { f.vy = JUMP_V; f.playOnce('Jump'); }
-  if (input.pressed('wave') && grounded && mv.m < 0.05) f.playOnce('Wave');
+  // ramasser l'arme a cote (T ; a la manette, X sert a ramasser quand une arme est a portee)
+  if ((input.pressed('take') || (input.lastDevice === 'pad' && input.pressed('wave'))) && armory.near) armory.pickup(f, armory.near);
+  else if (input.pressed('wave') && grounded && mv.m < 0.05) f.playOnce('Wave');
+  if (input.pressed('armory')) armory.openPanel();
   if (input.pressed('sit') && grounded) { if (!trySit(f)) toast('Approche-toi d\'un banc pour t\'asseoir'); }
 }
 
@@ -404,9 +426,9 @@ function frame(t) {
   requestAnimationFrame(frame);
   timer.update(t);
   const dt = Math.min(timer.getDelta(), 1 / 20);
-  input.menu = !!editing;
+  input.menu = !!editing || armory.open;
   document.body.classList.toggle('editing', !!editing);
-  input.typing = creator.typing;
+  input.typing = creator.typing || armory.typing;
   input.update(dt);
 
   if (input.lastDevice !== lastDevice) {
@@ -419,6 +441,9 @@ function frame(t) {
     const r = creator.handle(input);
     studio.yaw += r.drag;
     studio.spin = r.spin;
+  } else if (armory.open) {
+    armory.handle(input);
+    if (player && !player.sitting && player.pos.y <= 0.0001 && !player.oneShot) player.play('Idle');
   } else if (player) {
     if (input.pressed('creator')) openCreator('new');
     else if (input.pressed('edit')) openCreator('edit');
@@ -430,6 +455,7 @@ function frame(t) {
   for (const f of figures) if (f !== player && f !== editing?.fig) updateNPC(f, dt);
   physics(dt);
   for (const f of figures) f.update(dt);
+  if (!editing) armory.update(dt, t);
 
   if (player && !editing) {
     marker.visible = true;
@@ -477,7 +503,7 @@ function frame(t) {
     openEditor({ studio, creator, start: { arms: 'arms', hair: 'pieces', anim: 'anim', arme: 'weapon', edit: null }[ed[1]],
       toggleHD: () => { studioHD = !studioHD; resize(false); } });
   }
-  window.game = { figures, world, cam, openCreator, spawnRandom };
+  window.game = { figures, world, cam, openCreator, spawnRandom, armory };
 })();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

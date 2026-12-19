@@ -73,4 +73,57 @@ export const weaponTune = (id) => ({ ...weaponDefault(id), ...WEAPON_TUNE[id] })
 export function applyWeaponColors(id) {
   const c = weaponTune(weaponBase(id)).colors || {};   // une autre façon de tenir garde les couleurs de l'arme de base
   for (const [n, m] of Object.entries(WEAPON_MATS[id] || {})) m.color.set(c[n] || WEAPON_COLORS0[id][n]);
+  for (const cid of Object.keys(CUSTOM_TPL)) paintCustom(cid);   // les armes creees gardent les couleurs non choisies du modele
 }
+
+// ----------------------------------------------------------------------------- armes creees (catalogue du jeu)
+// Une arme creee = un modele de WEAPONS (sa façon de tenir comprise) + un nom + ses couleurs + une taille en %.
+// def = { id: 'c_xxxx', name, base, colors: { matiere: '#rrggbb' }, size }. Sauvegardees avec la partie (main.js).
+export const CUSTOM = {};
+const CUSTOM_TPL = {};   // id -> { tpl, mats, base } : modele avec ses propres materiaux (partages par ses copies)
+export const isCustom = (id) => !!CUSTOM[id];
+export const weaponExists = (id) => !!(CUSTOM[id] || WEAPONS.some((w) => w[0] === id));
+export const weaponName = (id) => CUSTOM[id]?.name || WEAPONS.find((w) => w[0] === id)?.[1] || id;
+// arme dont on prend le modele et les matieres
+export const weaponModel = (id) => weaponBase(CUSTOM[id]?.base || id);
+// couleurs actuelles d'une arme (de base ou creee) : { matiere: '#rrggbb' }
+export function weaponColors(id) {
+  const b = weaponModel(id), out = {};
+  for (const [n, m] of Object.entries(WEAPON_MATS[b] || {})) out[n] = '#' + m.color.getHexString();
+  if (CUSTOM[id]) Object.assign(out, CUSTOM[id].colors || {});
+  return out;
+}
+function paintCustom(id) {
+  const d = CUSTOM[id], c = CUSTOM_TPL[id];
+  if (!d || !c) return;
+  for (const [n, m] of Object.entries(c.mats)) m.color.set(d.colors?.[n] || '#' + WEAPON_MATS[c.base][n].color.getHexString());
+}
+// modele a cloner pour une arme (de base ou creee)
+export function weaponTemplate(id) {
+  const d = CUSTOM[id];
+  if (!d) return WEAPON_TEMPLATES[id];
+  const b = weaponBase(d.base);
+  if (!WEAPON_TEMPLATES[b]) return null;
+  let c = CUSTOM_TPL[id];
+  if (!c || c.base !== b) {
+    const mats = {}, tpl = WEAPON_TEMPLATES[b].clone(true);
+    tpl.traverse((o) => { if (o.isMesh) { const n = o.material.name; mats[n] ||= o.material.clone(); o.material = mats[n]; } });
+    c = CUSTOM_TPL[id] = { tpl, mats, base: b };
+  }
+  paintCustom(id);
+  return c.tpl;
+}
+// reglage dans la main : celui de la façon de tenir choisie, taille multipliee par celle de l'arme creee
+export function weaponGrip(id) {
+  const d = CUSTOM[id];
+  if (!d) return weaponTune(id);
+  const T = weaponTune(d.base);
+  return { ...T, size: T.size * (d.size || 100) / 100 };
+}
+export function setCustom(def) {
+  const old = CUSTOM[def.id];
+  CUSTOM[def.id] = def;
+  if (old && weaponBase(old.base) !== weaponBase(def.base)) delete CUSTOM_TPL[def.id];
+  paintCustom(def.id);
+}
+export function deleteCustom(id) { delete CUSTOM[id]; delete CUSTOM_TPL[id]; }

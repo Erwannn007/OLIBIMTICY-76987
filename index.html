@@ -30,6 +30,7 @@
       <button data-hud="spawn" title="Figurine au hasard (N)">Hasard</button>
       <button data-hud="next" title="Changer de figurine (Tab)">Suivante</button>
       <button data-hud="gestures" title="Gestes (B puis 1-9)">Gestes</button>
+      <button data-hud="armory" title="Armes : inventaire et catalogue (I)">Armes</button>
       <button data-hud="pixel" id="pixel-btn" title="Filtre pixel (P)">Pixel</button>
       <button data-hud="help" title="Commandes">?</button>
     </div>
@@ -37,6 +38,8 @@
 
   <div id="toast"></div>
   <div id="gestures"></div>
+  <button id="pickup" hidden></button>
+  <section id="armory"></section>
 
   <!-- tactile -->
   <div id="stick-zone"></div>
@@ -62,6 +65,8 @@
         <tr><td>Sauter</td><td>Espace</td><td>A</td><td>Saut</td></tr>
         <tr><td>Coucou</td><td>F</td><td>X</td><td>Coucou</td></tr>
         <tr><td>Gestes (faits avec #anim)</td><td>B puis 1 a 9</td><td>-</td><td>Gestes</td></tr>
+        <tr><td>Armes (inventaire, catalogue, créer)</td><td>I</td><td>-</td><td>Armes</td></tr>
+        <tr><td>Ramasser une arme</td><td>T</td><td>X</td><td>Ramasser, ou toucher l'arme</td></tr>
         <tr><td>S'asseoir (banc)</td><td>X</td><td>LT</td><td>Assis</td></tr>
         <tr><td>Tourner la vue</td><td>R / E</td><td>LB / RB</td><td>&lt; &gt;</td></tr>
         <tr><td>Zoom</td><td>molette, + / -</td><td>stick droit</td><td>pincer</td></tr>

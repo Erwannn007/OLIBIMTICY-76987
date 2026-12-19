@@ -9,6 +9,7 @@ const KEYS = {
   Equal: 'zoomIn', NumpadAdd: 'zoomIn', Minus: 'zoomOut', NumpadSubtract: 'zoomOut', KeyB: 'gestures',
   Digit1: 'g1', Digit2: 'g2', Digit3: 'g3', Digit4: 'g4', Digit5: 'g5', Digit6: 'g6', Digit7: 'g7', Digit8: 'g8', Digit9: 'g9',
   KeyP: 'pixel', KeyV: 'view', PageUp: 'catPrev', PageDown: 'catNext', Enter: 'ok', NumpadEnter: 'ok', Escape: 'back', Backspace: 'back', KeyG: 'random',
+  KeyI: 'armory', KeyT: 'take',
 };
 // mapping manette standard
 const PAD = { 0: 'jump', 1: 'run', 2: 'wave', 3: 'next', 4: 'rotL', 5: 'rotR', 7: 'run', 6: 'sit', 8: 'spawn', 9: 'creator',

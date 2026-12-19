@@ -96,6 +96,6 @@ export function weaponMode({ fig, changed, commit, toast, showLook, gizmo, copyW
     reload() { if (shown) { draw(); attachGizmo(); } },
     resetSelection() { setWeaponTune(id, null); if (shown) draw(); },
     retint,
-    onPick(hit) { if (hit?.object.userData.weapon) select(hit.object.userData.weapon); },
+    onPick(hit) { const w = hit?.object.userData.weapon; if (w && WEAPONS.some((x) => x[0] === w)) select(w); },
   };
 }

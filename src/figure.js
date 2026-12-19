@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { drawFace, drawTorso, registerParts, registerRuns } from './look.js';
 import { loadAnims, buildClip, BUILTIN } from './anims.js';
-import { WEAPONS, WEAPON_TEMPLATES, WEAPON_TUNE, WEAPON_KEY, weaponTune, loadWeapons, applyWeaponColors } from './weapons.js';
+import { WEAPONS, WEAPON_TUNE, WEAPON_KEY, weaponTune, loadWeapons, applyWeaponColors, weaponTemplate, weaponGrip } from './weapons.js';
 
 let TEMPLATE = null;
 let CLIPS = [];
@@ -214,6 +214,14 @@ export function setWeaponTune(id, values) {
   applyWeaponColors(id);
   for (const f of ALL) f.applyWeapon();
 }
+// une arme creee a change de modele ou a ete supprimee : on refait les copies tenues
+export function refreshWeapon(id) {
+  for (const f of ALL) {
+    if (!f.weapons[id]) continue;
+    f.weapons[id].removeFromParent(); delete f.weapons[id];
+    if (f.look.weapon === id) f.showWeapon(id);
+  }
+}
 
 export class Figure {
   constructor(look) {
@@ -357,8 +365,9 @@ export class Figure {
 
   // arme tenue (id de WEAPONS ou rien) : le modele est clone a la premiere utilisation
   showWeapon(id) {
-    if (id && !this.weapons[id] && WEAPON_TEMPLATES[id]) {
-      const tuneG = new THREE.Group(), m = WEAPON_TEMPLATES[id].clone(true);
+    const tpl = id && !this.weapons[id] && weaponTemplate(id);
+    if (tpl) {
+      const tuneG = new THREE.Group(), m = tpl.clone(true);
       m.traverse((o) => { if (o.isMesh) { o.userData.weapon = id; o.userData.figure = this; } });
       tuneG.add(m); this.armeNode.add(tuneG);
       this.weapons[id] = tuneG;
@@ -371,7 +380,7 @@ export class Figure {
     const r = THREE.MathUtils.degToRad;
     for (const [id, g] of Object.entries(this.weapons)) {
       if (only && id !== only) continue;
-      const T = weaponTune(id);
+      const T = weaponGrip(id);
       g.position.set(T.x * 0.001, T.y * 0.001, T.z * 0.001);
       g.rotation.set(r(T.rx), r(T.ry), r(T.rz));
       // taille generale x epaisseur (X), hauteur (Y), longueur (Z) de l'arme

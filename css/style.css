@@ -249,3 +249,41 @@ body.editing #gestures { display: none; }
 
 /* note dans l editeur (onglets Arme / Anim) */
 #arm-tuner .ed-note { font-size: 12px; opacity: .8; margin: 6px 0; }
+
+/* armurerie : inventaire, catalogue, creation d'armes */
+#armory { position: fixed; z-index: 9; display: none; right: calc(12px + var(--safe-r)); top: calc(58px + var(--safe-t)); bottom: calc(12px + var(--safe-b)); width: min(460px, 52vw); }
+#armory.open { display: block; }
+@media (orientation: portrait) { #armory { left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r)); top: auto; width: auto; height: 62vh; bottom: calc(8px + var(--safe-b)); } }
+.ar-box { height: 100%; display: flex; flex-direction: column; gap: 8px; background: var(--paper); border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); padding: 10px; }
+.ar-head { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.ar-tabs { display: flex; gap: 6px; flex: 1; }
+.ar-tabs button { flex: 1; padding: 7px 8px; }
+.ar-tabs button.on { background: var(--ink); color: var(--paper); box-shadow: 3px 3px 0 var(--accent); }
+.ar-close { padding: 5px 10px; }
+.ar-body { flex: 1; overflow-y: auto; touch-action: pan-y; padding: 2px 6px 6px 2px; display: flex; flex-direction: column; gap: 8px; user-select: text; -webkit-user-select: text; }
+.ar-body h3 { margin: 4px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; opacity: .75; }
+.ar-note { margin: 0; font-size: 12px; opacity: .7; }
+.ar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+.ar-card { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px; text-align: center;
+  background: linear-gradient(#f2f8ff, #cfe2f7); border: 3px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); font-size: 12px; }
+.ar-card.on { background: linear-gradient(#fff7d1, var(--accent)); }
+.ar-card img { width: 100%; aspect-ratio: 1.6; object-fit: contain; }
+.ar-card small { font-size: 10px; opacity: .65; }
+.ar-btns { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 2px; }
+.ar-btns button { padding: 3px 6px; font-size: 11px; box-shadow: 2px 2px 0 var(--ink); border-width: 2px; }
+.ar-new { padding: 9px; flex-shrink: 0; }
+.ar-form { display: flex; flex-direction: column; gap: 8px; }
+.ar-form label { display: grid; grid-template-columns: 5.5em 1fr auto; align-items: center; gap: 6px; font-size: 13px; }
+.ar-form input[type=text], .ar-form select { font: inherit; padding: 5px 8px; border: 3px solid var(--ink); background: #fff; color: var(--ink); grid-column: span 2; }
+.ar-form input[type=range] { accent-color: var(--ink); }
+.ar-prev { width: 100%; max-height: 170px; object-fit: contain; background: linear-gradient(#f2f8ff, #cfe2f7); border: 3px solid var(--ink); }
+.ar-colors { display: flex; flex-wrap: wrap; gap: 8px; }
+.ar-form label.ar-col { display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
+.ar-col input { width: 46px; height: 36px; padding: 0; border: 3px solid var(--ink); background: none; cursor: pointer; }
+.ar-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ar-actions button { flex: 1; padding: 9px 4px; }
+#pickup { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + var(--safe-b)); z-index: 6; background: var(--accent); padding: 9px 14px; }
+#pickup[hidden], body.editing #pickup, body.armory #pickup { display: none; }
+@media (pointer: coarse) { #pickup { bottom: calc(150px + var(--safe-b)); } }
+body.editing #armory { display: none; }
+body.armory #stick-zone, body.armory #touch-buttons, body.armory #gestures { display: none; }

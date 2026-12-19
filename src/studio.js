@@ -127,6 +127,22 @@ export class Thumbs {
   }
   clear() { this.queue.length = 0; }
 
+  // vignette d'un objet (ex. une arme couchee) : cadre automatiquement, rendu tout de suite
+  object(key, obj) {
+    if (this.cache.has(key)) return this.cache.get(key);
+    if (!this.objScene) { this.objScene = new THREE.Scene(); lights(this.objScene, false); }
+    this.objScene.add(obj);
+    const s = new THREE.Box3().setFromObject(obj).getBoundingSphere(new THREE.Sphere());
+    const d = s.radius / Math.tan(THREE.MathUtils.degToRad(12)) * 1.02;
+    this.camera.position.set(s.center.x, s.center.y + d * 0.25, s.center.z + d * 0.97);
+    this.camera.lookAt(s.center);
+    this.renderer.render(this.objScene, this.camera);
+    this.objScene.remove(obj);
+    const url = this.renderer.domElement.toDataURL('image/png');
+    this.cache.set(key, url);
+    return url;
+  }
+
   pump() {
     this.busy = true;
     const job = this.queue.shift();
