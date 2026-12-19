@@ -85,6 +85,11 @@ const HIDE_HAIR = new Set(['heaume']);
 const FIG_HEIGHT = 1.18;   // hauteur de la figurine dans la ville (unites du monde)
 export let FIG_SCALE = 1.3; // recalcule au chargement du modele
 export const ONCE = new Set(['Wave', 'Jump']);
+// haut du corps : ce qu'un coup joue pendant qu'on marche / court (les jambes, le bassin et la figurine entiere
+// gardent la marche ou la course)
+const UPPER = new Set(['spine', 'head', 'armL', 'armR', 'handL', 'handR', 'arme']);
+const _q = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qy = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
+const _v = new THREE.Vector3(), Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 // ----------------------------------------------------------------------------- reglage des bras (#arms)
 // Decalages ajoutes par-dessus le modele et les animations. Distances en millièmes d'unite du modele
@@ -515,8 +520,53 @@ export class Figure {
     this.oneShot = name;
   }
 
+  // coup joue seulement sur le haut du corps (en marchant / en courant) : torse, tete, bras, mains, arme.
+  // La rotation de toute la figurine (« corps ») devient une rotation du torse, sans le reste (ni saut ni salto).
+  // t : ou en est deja le coup (quand on se met a bouger au milieu d'un coup joue en entier)
+  upperStrike(name, t = 0) {
+    const clip = this.actions[name]?.getClip();
+    if (!clip) return;
+    const it = {};
+    for (const tr of clip.tracks) if (UPPER.has(tr.name.split('.')[0]) || tr.name === 'corps.quaternion') it[tr.name] = tr.createInterpolant();
+    this.upper = { name, dur: clip.duration, it, t, fadeIn: t > 0 ? 0 : 0.08 };
+  }
+  stopUpper() {
+    if (!this.upper) return;
+    this.upper = null;
+    this.armeNode.quaternion.identity(); this.armeNode.position.set(0, 0, 0);   // les animations du jeu ne bougent pas l'arme
+  }
+  applyUpper(dt) {
+    const u = this.upper;
+    if (!u) return;
+    u.t += dt;
+    if (u.t >= u.dur) { this.stopUpper(); return; }
+    const w = Math.min(1, u.fadeIn ? u.t / u.fadeIn : 1, (u.dur - u.t) / 0.15);
+    let yaw = 0;
+    if (u.it['corps.quaternion']) {
+      _qc.fromArray(u.it['corps.quaternion'].evaluate(u.t)).premultiply(_q.copy(CORPS_REST.q).invert());
+      yaw = _e.setFromQuaternion(_qc).y;
+    }
+    for (const [name, f] of Object.entries(u.it)) {
+      const [b, prop] = name.split('.');
+      if (b === 'corps') continue;
+      const o = b === 'arme' ? this.armeNode : (this.bones ||= {})[b] ||= this.model.getObjectByName(b);
+      if (!o) continue;
+      const v = f.evaluate(u.t);
+      if (prop === 'quaternion') {
+        _q.fromArray(v);
+        if (b === 'spine') _q.premultiply(_qy.setFromAxisAngle(Y_AXIS, yaw));
+        if (b === 'arme') o.quaternion.identity();
+        o.quaternion.slerp(_q, w);
+      } else if (prop === 'position') {
+        if (b === 'arme') o.position.set(0, 0, 0);
+        o.position.lerp(_v.fromArray(v), w);
+      }
+    }
+  }
+
   update(dt) {
     this.mixer.update(dt);
+    this.applyUpper(dt);
     // rotation douce vers le cap voulu
     let d = this.targetHeading - this.heading;
     d = Math.atan2(Math.sin(d), Math.cos(d));

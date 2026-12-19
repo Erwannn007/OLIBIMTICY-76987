@@ -296,29 +296,35 @@ function noCombatAnim(f, type) {
 // J juste apres la fin d'un coup (COMBO_WINDOW s) = coup suivant aussi ; sinon on repart du 1er.
 const COMBO_WINDOW = 0.45, COMBO_AT = 0.8;
 function strike(f, force = 'rapide', chained = false) {
-  if (!chained && force === 'rapide' && f.striking?.combo && f.oneShot === f.striking.name) { f.comboNext = true; return; }
+  if (!chained && force === 'rapide' && f.striking?.combo && strikePlaying(f)) { f.comboNext = true; return; }
   if (f.pendingHit) return;
   const step = force === 'rapide' && (chained || f.comboT > 0) ? (f.comboStep || 0) + 1 : 1;
   // un seul type de coup fait pour cette arme : J et L le jouent tous les deux
   const a = f.combatAnim('frapper', force, step) || f.combatAnim('frapper', force === 'lourd' ? 'rapide' : 'lourd');
   if (!a) { noCombatAnim(f, force === 'lourd' ? 'frapper (lourd)' : 'frapper'); return; }
-  f.emoting = null; f.oneShot = null; f.play(a.name, chained ? 0.12 : 0.06, true); f.oneShot = a.name;
+  f.emoting = null;
+  // en marchant / en courant avec une arme : le coup ne se joue que sur le haut du corps, les jambes continuent
+  // (a mains nues, le coup se joue en entier meme en bougeant)
+  if (f.moving && f.look.weapon) { if (f.oneShot && f.oneShot !== 'Jump') { f.oneShot = null; f.play(f.base || 'Walk', 0.1, true); } f.upperStrike(a.name); }
+  else { f.stopUpper(); f.oneShot = null; f.play(a.name, chained ? 0.12 : 0.06, true); f.oneShot = a.name; }
   f.striking = a; f.strikeT = 0; f.comboNext = false; f.comboT = 0;
   f.comboStep = a.combo ? a.combo : 0;
   combat.strike(f, a);
 }
+const strikePlaying = (f) => !!f.striking && (f.oneShot === f.striking.name || f.upper?.name === f.striking.name);
 function updateCombo(f, dt) {
   f.comboT = (f.comboT || 0) - dt;
   const a = f.striking;
   if (!a) return;
   f.strikeT += dt;
-  if (f.oneShot !== a.name) { f.striking = null; f.comboNext = false; if (a.combo) f.comboT = COMBO_WINDOW; return; }   // fini ou interrompu
+  if (!strikePlaying(f)) { f.striking = null; f.comboNext = false; if (a.combo) f.comboT = COMBO_WINDOW; return; }   // fini ou interrompu
   if (f.comboNext && f.strikeT >= a.dur * COMBO_AT) strike(f, 'rapide', true);
 }
 function stopAim(f) { if (!f.aiming) return; f.aiming = null; if (!f.oneShot) f.play('Idle', 0.15, true); else f.base = 'Idle'; }
 
 function updatePlayer(f, dt) {
   const mv = input.move();
+  f.moving = mv.m > 0.05 && !f.sitting;
   noAnimT -= dt;
   updateCombo(f, dt);
   if (f.sitting) {
@@ -352,7 +358,13 @@ function updatePlayer(f, dt) {
   if (mv.m > 0.05) {
     steer(f, dx, dz, speed, dt);
     f.emoting = null;
-    if (f.oneShot && f.oneShot !== 'Jump') { f.oneShot = null; f.play(running ? f.runName() : 'Walk', 0.15, true); }
+    const bareStrike = !f.look.weapon && f.striking && f.oneShot === f.striking.name;   // mains nues : coup en entier
+    if (f.oneShot && f.oneShot !== 'Jump' && !bareStrike) {
+      // un coup commence a l'arret continue sur le haut du corps
+      const a = f.striking && f.oneShot === f.striking.name ? f.actions[f.oneShot] : null;
+      if (a) f.upperStrike(f.oneShot, a.time);
+      f.oneShot = null; f.play(running ? f.runName() : 'Walk', 0.15, true);
+    }
   }
   const grounded = f.pos.y <= 0.0001;
   if (grounded && !(f.emoting && mv.m <= 0.05)) f.play(mv.m > 0.05 ? (running ? f.runName() : 'Walk') : 'Idle');
