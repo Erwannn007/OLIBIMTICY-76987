@@ -36,7 +36,8 @@ export function animMode({ fig, changed, toast, copyAnims, copyAnim, showLook, g
     </div>
     <label class="at-pick" title="Geste = barre des gestes · Course = choisie dans le créateur (Maj) · Viser = tant qu'on tient Viser (K) · Frapper = Frapper (J)"><span>Sert à</span><select class="a-type">${ANIM_TYPES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>
     <div class="at-row at-fields a-hit"><label title="Rapide = touche J · Lourd = touche L">Coup <select class="a-force"><option value="rapide">rapide (J)</option><option value="lourd">lourd (L)</option></select></label>
-      <label title="Points de vie retirés à la figurine touchée (elle en a 100)">Dégâts <input class="a-degats" type="number" min="0" max="100" step="1"></label></div>
+      <label title="Points de vie retirés à la figurine touchée (elle en a 100)">Dégâts <input class="a-degats" type="number" min="0" max="100" step="1"></label>
+      <label title="Coups rapides qui s'enchaînent quand on appuie plusieurs fois sur J : 1er, puis 2e, puis 3e…">Enchaînement <select class="a-combo"><option value="">seul</option>${[1, 2, 3, 4, 5].map((n) => `<option value="${n}">${n}${n === 1 ? 'er' : 'e'} coup</option>`).join('')}</select></label></div>
     <div class="a-with-box"><p class="ed-note a-with-note"></p>
       <div class="at-row a-with">${[['mains', '✊ Mains nues'], ...WEAPONS].map(([id, n]) => `<button data-with="${id}">${esc(n)}</button>`).join('')}</div></div>
     <h3>Timeline</h3>
@@ -89,7 +90,7 @@ export function animMode({ fig, changed, toast, copyAnims, copyAnim, showLook, g
 
   // ---------------------------------------------------------------- interface
   function drawList() {
-    $('.a-list').innerHTML = list.map((a, i) => `<option value="${i}">${esc(a.name)}${{ course: ' 🏃', viser: ' 🎯', frapper: a.force === 'lourd' ? ' 💥' : ' 👊' }[animType(a)] || (a.loop ? ' ↻' : '')}</option>`).join('');
+    $('.a-list').innerHTML = list.map((a, i) => `<option value="${i}">${esc(a.name)}${{ course: ' 🏃', viser: ' 🎯', frapper: a.force === 'lourd' ? ' 💥' : ' 👊' + (a.combo || '') }[animType(a)] || (a.loop ? ' ↻' : '')}</option>`).join('');
     $('.a-list').value = ai;
     $('.a-from').innerHTML = `<option value="">Copier depuis…</option>${BUILTIN.map((n) => `<option value="b:${n}">${n} (jeu)</option>`).join('')}${list.map((a, i) => `<option value="l:${i}">${esc(a.name)}</option>`).join('')}`;
   }
@@ -100,6 +101,7 @@ export function animMode({ fig, changed, toast, copyAnims, copyAnim, showLook, g
     $('.a-hit').style.display = type === 'frapper' ? '' : 'none';
     $('.a-force').value = A().force || 'rapide';
     $('.a-degats').value = A().degats ?? (A().force === 'lourd' ? 25 : 10);
+    $('.a-combo').value = A().combo || ''; $('.a-combo').parentElement.style.display = (A().force || 'rapide') === 'rapide' ? '' : 'none';
     $('.a-with-note').textContent = combat
       ? `Coche avec quoi la figurine joue cette animation (plusieurs possibles). En jeu : ${type === 'viser' ? 'tenir K / Viser' : 'J / Frapper'} avec l'arme en main.`
       : 'Arme tenue pendant l\'animation (facultatif) : coche-la pour la voir et la faire bouger (articulation « Arme »).';
@@ -292,6 +294,7 @@ export function animMode({ fig, changed, toast, copyAnims, copyAnim, showLook, g
     if (was === def[A().force === 'lourd' ? 'rapide' : 'lourd']) A().degats = def[A().force];   // degats par defaut suivent le coup
     drawList(); drawFields(); saveAnims(list); changed();
   };
+  $('.a-combo').onchange = () => { const n = +$('.a-combo').value; if (n) A().combo = n; else delete A().combo; drawList(); saveAnims(list); changed(); };
   $('.a-degats').onchange = () => { A().degats = THREE.MathUtils.clamp(Math.round(+$('.a-degats').value || 0), 0, 100); drawFields(); saveAnims(list); changed(); };
   scrub.oninput = () => { setPlaying(false); seek(+scrub.value); };
   $('.a-kt').onchange = () => { active.t = round(THREE.MathUtils.clamp(+$('.a-kt').value || 0, 0, A().dur), 3); drawKeys(); rebuild(); seek(active.t); };

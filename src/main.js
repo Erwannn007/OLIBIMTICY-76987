@@ -292,19 +292,35 @@ function noCombatAnim(f, type) {
   toast(`Pas d'animation « ${type} » pour ${w} : crée-la dans l'éditeur (onglet Anim)`);
 }
 // coup rapide (J) ou lourd (L) : le coup lourd fait plus de degats et repousse plus loin
-function strike(f, force = 'rapide') {
+// Enchainement : J pendant un coup qui a « combo » = le coup suivant partira vers la fin de celui-ci ;
+// J juste apres la fin d'un coup (COMBO_WINDOW s) = coup suivant aussi ; sinon on repart du 1er.
+const COMBO_WINDOW = 0.45, COMBO_AT = 0.8;
+function strike(f, force = 'rapide', chained = false) {
+  if (!chained && force === 'rapide' && f.striking?.combo && f.oneShot === f.striking.name) { f.comboNext = true; return; }
   if (f.pendingHit) return;
+  const step = force === 'rapide' && (chained || f.comboT > 0) ? (f.comboStep || 0) + 1 : 1;
   // un seul type de coup fait pour cette arme : J et L le jouent tous les deux
-  const a = f.combatAnim('frapper', force) || f.combatAnim('frapper', force === 'lourd' ? 'rapide' : 'lourd');
+  const a = f.combatAnim('frapper', force, step) || f.combatAnim('frapper', force === 'lourd' ? 'rapide' : 'lourd');
   if (!a) { noCombatAnim(f, force === 'lourd' ? 'frapper (lourd)' : 'frapper'); return; }
-  f.emoting = null; f.oneShot = null; f.play(a.name, 0.06, true); f.oneShot = a.name;
+  f.emoting = null; f.oneShot = null; f.play(a.name, chained ? 0.12 : 0.06, true); f.oneShot = a.name;
+  f.striking = a; f.strikeT = 0; f.comboNext = false; f.comboT = 0;
+  f.comboStep = a.combo ? a.combo : 0;
   combat.strike(f, a);
+}
+function updateCombo(f, dt) {
+  f.comboT = (f.comboT || 0) - dt;
+  const a = f.striking;
+  if (!a) return;
+  f.strikeT += dt;
+  if (f.oneShot !== a.name) { f.striking = null; f.comboNext = false; if (a.combo) f.comboT = COMBO_WINDOW; return; }   // fini ou interrompu
+  if (f.comboNext && f.strikeT >= a.dur * COMBO_AT) strike(f, 'rapide', true);
 }
 function stopAim(f) { if (!f.aiming) return; f.aiming = null; if (!f.oneShot) f.play('Idle', 0.15, true); else f.base = 'Idle'; }
 
 function updatePlayer(f, dt) {
   const mv = input.move();
   noAnimT -= dt;
+  updateCombo(f, dt);
   if (f.sitting) {
     if (mv.m > 0.3 || input.pressed('jump') || input.pressed('sit')) standUp(f);
     return;

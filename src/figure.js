@@ -486,12 +486,15 @@ export class Figure {
   // animation de combat (« viser » ou « frapper ») pour l'arme tenue : celles cochees pour cette arme
   // (ou pour sa façon de tenir de base, ou « mains nues » sans arme) ; au hasard s'il y en a plusieurs
   // force (« frapper ») : 'rapide' ou 'lourd' ; renvoie la definition de l'animation (nom, duree, degats...)
-  combatAnim(type, force = 'rapide') {
+  // step (coups rapides) : numero dans l'enchainement ; les coups qui ont « combo » se jouent dans l'ordre
+  combatAnim(type, force = 'rapide', step = 0) {
     const w = this.look.weapon, id = CUSTOM[w]?.base || w;
     const of = (k) => COMBAT.filter((a) => animType(a) === type && (a.armes || []).includes(k) && this.actions[a.name]
       && (type !== 'frapper' || (a.force || 'rapide') === force));
     let list = id ? of(id) : of('mains');
     if (!list.length && id && weaponBase(id) !== id) list = of(weaponBase(id));
+    const chain = type === 'frapper' && force === 'rapide' ? list.filter((a) => a.combo).sort((a, b) => a.combo - b.combo) : [];
+    if (chain.length) return chain[(Math.max(1, step) - 1) % chain.length];
     return list.length ? list[Math.floor(Math.random() * list.length)] : null;
   }
 
