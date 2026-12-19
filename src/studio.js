@@ -69,7 +69,7 @@ export class Studio {
     this.fig.setLook(look);
     this.fig.heading = this.fig.targetHeading = 0;
     this.yaw = -0.45;
-    this.fig.playOnce('Wave');
+    this.fig.greet();
   }
   setLook(look) { this.fig?.setLook(look); }
   setView(v) { this.view = v; }

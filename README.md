@@ -41,7 +41,7 @@ Ouvre le jeu avec `#edit` (`#arms`, `#hair`, `#arme` et `#anim` ouvrent directem
   Mode **Bouts de pièce** : rectangle dans la vue (Maj ajoute, Alt enlève), clic = morceau relié, puis déplacer / tourner / étirer / gonfler / supprimer ce bout.
 - **Bras** : bras et mains.
 - **Arme** : place chaque arme dans la main droite (position, rotation, taille, épaisseur / hauteur / longueur, couleurs ; flèches dans la vue). « Copier les armes » = `ARMES {...}` → `WEAPON_DEFAULTS` (`src/weapons.js`). Modèles : `assets/weapons/*.glb`, sources Blender dans `assets/source/weapons/`, liste dans `src/weapons.js`.
-- **Anim** : gestes, et types de course (case « type de course » : choisi dans le créateur, onglet Style, joué avec Maj). Clés multi-sélection, glisser, copier/coller, supprimer ; clic sur la figurine = articulation. Case « Arme » : arme tenue pendant l'animation, articulation « Arme » pour la faire bouger.
+- **Anim** (règles à respecter : [ANIMATIONS.md](ANIMATIONS.md)) : gestes, combat, et types de course (case « type de course » : choisi dans le créateur, onglet Style, joué avec Maj). Clés multi-sélection, glisser, copier/coller, supprimer ; clic sur la figurine = articulation. Case « Arme » : arme tenue pendant l'animation, articulation « Arme » pour la faire bouger.
 - Commun : Ctrl+Z / Ctrl+Y (annuler / rétablir), « ↺ Tout remettre à zéro » (= réglage validé), Rayons X.
 - Deux copies pour Claude : onglet Anim → « Copier les animations » = `ANIMS [...]` → `SAVED_ANIMS` (`src/anims.js`) ;
   « Plus » → « Copier pièces, bouts et bras » = `OLIBIMTICY {"bras","pieces","bouts"}` → `ARM_DEFAULTS`, `PART_DEFAULTS`, `EDIT_DEFAULTS` (`src/figure.js`).

@@ -85,6 +85,7 @@ const HIDE_HAIR = new Set(['heaume']);
 const FIG_HEIGHT = 1.18;   // hauteur de la figurine dans la ville (unites du monde)
 export let FIG_SCALE = 1.3; // recalcule au chargement du modele
 export const ONCE = new Set(['Wave', 'Jump']);
+export const GREET = 'bonjour';
 // haut du corps : ce qu'un coup joue pendant qu'on marche / court (les jambes, le bassin et la figurine entiere
 // gardent la marche ou la course)
 const UPPER = new Set(['spine', 'head', 'armL', 'armR', 'handL', 'handR', 'arme']);
@@ -512,6 +513,10 @@ export class Figure {
     if (!g) return;
     if (g.loop) { this.oneShot = null; this.emoting = name; this.play(name, 0.2, true); } else { this.emoting = null; this.playOnce(name); }
   }
+
+  // dire bonjour : l'animation « bonjour » (bras leve, coucou du poignet, voir ANIMATIONS.md) ; « Wave » du modele
+  // seulement si elle n'existe pas (elle deboite le bras sur le cote : pas faisable avec un vrai jouet)
+  greet() { this.playOnce(this.actions[GREET] ? GREET : 'Wave'); }
 
   playOnce(name) {
     if (this.oneShot === name) return;

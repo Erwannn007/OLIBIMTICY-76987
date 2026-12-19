@@ -133,7 +133,7 @@ const creator = new Creator($('#creator'), {
     if (mode === 'new') fig = addFigure(look, ...freeSpot(player.pos.x, player.pos.z, 2.5));
     else fig.setLook(look);
     resize(false);
-    control(fig); fig.playOnce('Wave');
+    control(fig); fig.greet();
   },
   onCancel: () => { editing = null; resize(false); },
   onDelete: () => {
@@ -174,7 +174,7 @@ function openCreator(mode) {
 function spawnRandom() {
   const [x, z] = freeSpot(player ? player.pos.x : 0, player ? player.pos.z : 8, 3);
   const f = addFigure(randomLook(), x, z);
-  f.playOnce('Wave');
+  f.greet();
   toast(`${f.look.name} arrive en ville !`);
   save();
 }
@@ -377,7 +377,7 @@ function updatePlayer(f, dt) {
   if (input.pressed('jump') && grounded) { f.vy = JUMP_V; f.playOnce('Jump'); }
   // ramasser l'arme a cote (T ; a la manette, X sert a ramasser quand une arme est a portee)
   if ((input.pressed('take') || (input.lastDevice === 'pad' && input.pressed('hit'))) && armory.near) armory.pickup(f, armory.near);
-  else if (input.pressed('wave') && grounded && mv.m < 0.05) f.playOnce('Wave');
+  else if (input.pressed('wave') && grounded && mv.m < 0.05) f.greet();
   if (input.pressed('armory')) armory.openPanel();
   if (input.pressed('sit') && grounded) { if (!trySit(f)) toast('Approche-toi d\'un banc pour t\'asseoir'); }
 }
@@ -408,7 +408,7 @@ function updateNPC(f, dt) {
     // dit bonjour au joueur qui passe pres
     if (player && f.pos.distanceTo(player.pos) < 1.6 && !ai.waved) {
       f.targetHeading = Math.atan2(player.pos.x - f.pos.x, player.pos.z - f.pos.z);
-      f.playOnce('Wave'); ai.waved = true; ai.t = Math.max(ai.t, 1.6);
+      f.greet(); ai.waved = true; ai.t = Math.max(ai.t, 1.6);
     }
     if (player && f.pos.distanceTo(player.pos) > 3) ai.waved = false;
     if (ai.t < 0) {
