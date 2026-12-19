@@ -2,14 +2,16 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { drawFace, drawTorso, registerParts, registerRuns } from './look.js';
-import { loadAnims, buildClip, BUILTIN } from './anims.js';
-import { WEAPONS, WEAPON_TUNE, WEAPON_KEY, weaponTune, loadWeapons, applyWeaponColors, weaponTemplate, weaponGrip } from './weapons.js';
+import { loadAnims, buildClip, BUILTIN, animType, CORPS_REST } from './anims.js';
+import { WEAPONS, WEAPON_TUNE, WEAPON_KEY, weaponTune, loadWeapons, applyWeaponColors, weaponTemplate, weaponGrip, weaponBase, CUSTOM } from './weapons.js';
 
 let TEMPLATE = null;
 let CLIPS = [];
 export let HIPS_REST = null;
 export let GESTURES = [];
-export let RUN_STYLES = [];   // types de course faits dans l'editeur (choisis dans le createur, onglet Style)
+export let RUN_STYLES = [];
+export let COMBAT = [];       // animations « viser » / « frapper » (avec les armes cochees dans l'editeur)
+const HOLD = new Set();       // « viser » sans boucle : la pose de fin reste tant qu'on vise   // types de course faits dans l'editeur (choisis dans le createur, onglet Style)
 
 export async function loadFigureAsset(url) {
   const gltf = await new GLTFLoader().loadAsync(url);
@@ -17,11 +19,25 @@ export async function loadFigureAsset(url) {
   CLIPS = gltf.animations;
   // animations faites dans l'editeur (#anim) : gestes du joueur
   HIPS_REST = TEMPLATE.getObjectByName('hips').position.clone();
+  // racine du modele = « corps » : les animations de l'editeur peuvent bouger toute la figurine ; les animations
+  // du GLB la gardent au repos (sinon elle resterait decalee apres une animation qui l'a bougee)
+  TEMPLATE.name = 'corps';
+  CORPS_REST.p.copy(TEMPLATE.position); CORPS_REST.q.copy(TEMPLATE.quaternion);
+  for (const clip of CLIPS) {
+    clip.tracks.push(new THREE.VectorKeyframeTrack('corps.position', [0], CORPS_REST.p.toArray()),
+      new THREE.QuaternionKeyframeTrack('corps.quaternion', [0], CORPS_REST.q.toArray()));
+  }
   const custom = loadAnims().filter((a) => !BUILTIN.includes(a.name) && a.keys.length);
-  GESTURES = custom.filter((a) => !a.run);
-  RUN_STYLES = custom.filter((a) => a.run);
+  GESTURES = custom.filter((a) => animType(a) === 'geste');
+  RUN_STYLES = custom.filter((a) => animType(a) === 'course');
+  COMBAT = custom.filter((a) => ['viser', 'frapper'].includes(animType(a)));
   registerRuns(RUN_STYLES.map((a) => a.name));
-  for (const a of custom) { CLIPS.push(buildClip(a, HIPS_REST)); if (!a.loop && !a.run) ONCE.add(a.name); }
+  for (const a of custom) {
+    CLIPS.push(buildClip(a, HIPS_REST));
+    const t = animType(a);
+    if (t === 'frapper' || (t === 'geste' && !a.loop)) ONCE.add(a.name);
+    if (t === 'viser' && !a.loop) HOLD.add(a.name);
+  }
   // les pieces presentes dans le GLB (y compris importees depuis des STL) apparaissent dans le createur
   const ids = { Hair: new Set(), Hat: new Set(), Beard: new Set() };
   TEMPLATE.traverse((o) => { const m = o.isMesh && o.name.match(/^(Hair|Hat|Beard)_([a-z0-9]+)/); if (m) ids[m[1]].add(m[2]); });
@@ -324,7 +340,7 @@ export class Figure {
     this.actions = {};
     for (const clip of CLIPS) {
       const a = this.mixer.clipAction(clip);
-      if (ONCE.has(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+      if (ONCE.has(clip.name) || HOLD.has(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
       this.actions[clip.name] = a;
     }
     this.current = null;
@@ -431,6 +447,16 @@ export class Figure {
     next.reset().setEffectiveWeight(1).play();
     if (this.current) next.crossFadeFrom(this.current, fade, false);
     this.current = next;
+  }
+
+  // animation de combat (« viser » ou « frapper ») pour l'arme tenue : celles cochees pour cette arme
+  // (ou pour sa façon de tenir de base, ou « mains nues » sans arme) ; au hasard s'il y en a plusieurs
+  combatAnim(type) {
+    const w = this.look.weapon, id = CUSTOM[w]?.base || w;
+    const of = (k) => COMBAT.filter((a) => animType(a) === type && (a.armes || []).includes(k) && this.actions[a.name]);
+    let list = id ? of(id) : of('mains');
+    if (!list.length && id && weaponBase(id) !== id) list = of(weaponBase(id));
+    return list.length ? list[Math.floor(Math.random() * list.length)].name : null;
   }
 
   // animation de course de cette figurine (choisie dans le createur), « Run » du jeu par defaut

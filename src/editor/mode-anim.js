@@ -2,7 +2,7 @@
 // copier / coller, supprimer ; rotation de chaque articulation ; clic sur la figurine = choisir l'articulation.
 import * as THREE from 'three';
 import { HIPS_REST } from '../figure.js';
-import { BONES, MIRROR, BUILTIN, SAVED_ANIMS, loadAnims, saveAnims, newAnim, poseAt, buildClip, clipToAnim, emptyPose } from '../anims.js';
+import { BONES, MIRROR, BUILTIN, ANIM_TYPES, animType, SAVED_ANIMS, loadAnims, saveAnims, newAnim, poseAt, buildClip, clipToAnim, emptyPose } from '../anims.js';
 import { setTint, boneMeshes } from './tint.js';
 import { WEAPONS } from '../weapons.js';
 
@@ -11,7 +11,7 @@ const R = THREE.MathUtils.radToDeg;
 const esc = (s) => String(s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 const round = (v, n = 2) => +(+v).toFixed(n);
 
-export function animMode({ fig, changed, toast, copyAnims, showLook }) {
+export function animMode({ fig, changed, toast, copyAnims, showLook, gizmo }) {
   let list = loadAnims();
   if (!list.length) list.push(newAnim('Geste'));
   let ai = 0, active = null, bone = 'armR', time = 0, playing = false, action = null, clip = null, clipboard = null, shown = false;
@@ -32,10 +32,11 @@ export function animMode({ fig, changed, toast, copyAnims, showLook }) {
       <label>Durée (s) <input class="a-dur" type="number" min="0.1" max="20" step="0.05"></label>
       <label><input class="a-stretch" type="checkbox"> étirer les clés</label>
       <label><input class="a-loop" type="checkbox"> en boucle</label>
-      <label title="Choisie dans le créateur (onglet Style) et jouée quand on court avec Maj, au lieu d'être un geste"><input class="a-run" type="checkbox"> type de course</label>
       <label>Mouvement <select class="a-ease"><option value="doux">doux</option><option value="lineaire">linéaire</option></select></label>
-      <label title="Arme dans la main droite pendant cette animation ; l'articulation « Arme » la fait bouger">Arme <select class="a-arme"><option value="">aucune</option>${WEAPONS.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('')}</select></label>
     </div>
+    <label class="at-pick" title="Geste = barre des gestes · Course = choisie dans le créateur (Maj) · Viser = tant qu'on tient Viser (K) · Frapper = Frapper (J)"><span>Sert à</span><select class="a-type">${ANIM_TYPES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>
+    <div class="a-with-box"><p class="ed-note a-with-note"></p>
+      <div class="at-row a-with">${[['mains', '✊ Mains nues'], ...WEAPONS].map(([id, n]) => `<button data-with="${id}">${esc(n)}</button>`).join('')}</div></div>
     <h3>Timeline</h3>
     <div class="at-row at-time">
       <button data-a="play" title="Espace">▶ Lire</button><button data-a="start">⏮ Début</button><output class="a-t"></output>
@@ -50,8 +51,8 @@ export function animMode({ fig, changed, toast, copyAnims, showLook }) {
       <button data-a="pastekeys" title="Ctrl+V">Coller ici</button>
       <label class="at-ktime">Clé à <input class="a-kt" type="number" min="0" step="0.05"> s</label>
     </div>
-    <h3>Articulation <small>(ou clic sur la figurine)</small></h3>
-    <div class="at-row at-bones">${BONES.map(([b, n]) => `<button data-bone="${b}">${n}</button>`).join('')}</div>
+    <h3>Articulation <small>(clic sur la figurine ; double-clic = toute la figurine)</small></h3>
+    <div class="at-row at-bones">${BONES.map(([b, n]) => `<button data-bone="${b}"${b === 'corps' ? ' class="a-corps"' : ''}>${b === 'corps' ? '🧍 ' : ''}${n}</button>`).join('')}</div>
     <div class="ed-sel-title"></div>
     <div class="at-sliders"></div>
     <div class="at-row">
@@ -85,13 +86,24 @@ export function animMode({ fig, changed, toast, copyAnims, showLook }) {
 
   // ---------------------------------------------------------------- interface
   function drawList() {
-    $('.a-list').innerHTML = list.map((a, i) => `<option value="${i}">${esc(a.name)}${a.run ? ' 🏃' : a.loop ? ' ↻' : ''}</option>`).join('');
+    $('.a-list').innerHTML = list.map((a, i) => `<option value="${i}">${esc(a.name)}${{ course: ' 🏃', viser: ' 🎯', frapper: ' 👊' }[animType(a)] || (a.loop ? ' ↻' : '')}</option>`).join('');
     $('.a-list').value = ai;
     $('.a-from').innerHTML = `<option value="">Copier depuis…</option>${BUILTIN.map((n) => `<option value="b:${n}">${n} (jeu)</option>`).join('')}${list.map((a, i) => `<option value="l:${i}">${esc(a.name)}</option>`).join('')}`;
   }
   function drawFields() {
-    $('.a-arme').value = A().arme || ''; if (shown) showLook({ weapon: A().arme || '' });
-    $('.a-name').value = A().name; $('.a-dur').value = A().dur; $('.a-loop').checked = A().loop; $('.a-ease').value = A().ease; $('.a-run').checked = !!A().run;
+    if (shown) showLook({ weapon: A().arme || '' });
+    const type = animType(A()), combat = type === 'viser' || type === 'frapper';
+    $('.a-type').value = type;
+    $('.a-with-note').textContent = combat
+      ? `Coche avec quoi la figurine joue cette animation (plusieurs possibles). En jeu : ${type === 'viser' ? 'tenir K / Viser' : 'J / Frapper'} avec l'arme en main.`
+      : 'Arme tenue pendant l\'animation (facultatif) : coche-la pour la voir et la faire bouger (articulation « Arme »).';
+    const w = A().armes || (A().arme ? [A().arme] : []);
+    for (const b of root.querySelectorAll('[data-with]')) {
+      b.classList.toggle('on', w.includes(b.dataset.with));
+      b.classList.toggle('prev', b.dataset.with === A().arme);
+      b.hidden = !combat && b.dataset.with === 'mains';
+    }
+    $('.a-name').value = A().name; $('.a-dur').value = A().dur; $('.a-loop').checked = A().loop; $('.a-ease').value = A().ease;
     scrub.max = A().dur;
   }
   function drawKeys() {
@@ -103,16 +115,31 @@ export function animMode({ fig, changed, toast, copyAnims, showLook }) {
       `<button data-key="${i}" class="${k === active ? 'on' : sel.has(k) ? 'sel' : ''}" style="left:${(k.t / A().dur) * 100}%" title="${k.t.toFixed(2)} s">◆${k === active ? `<small>${k.t.toFixed(2)}</small>` : ''}</button>`).join('');
     $('.a-kt').value = active ? active.t : 0;
   }
-  const retint = () => setTint(shown ? boneMeshes(fig.model.getObjectByName(bone)) : []);
+  const allMeshes = () => { const m = []; fig.model.traverse((o) => { if (o.isMesh) m.push(o); }); return m; };
+  const retint = () => setTint(!shown ? [] : bone === 'corps' ? allMeshes() : boneMeshes(fig.model.getObjectByName(bone)));
+  // toute la figurine : fleches a la souris pour la deplacer (rouge = cote, vert = monter, bleu = avancer)
+  function attachGizmo() {
+    if (!shown || bone !== 'corps' || !gizmo) { gizmo?.attach(null); return; }
+    gizmo.attach({
+      frame: fig.root,
+      origin: () => fig.model.getWorldPosition(new THREE.Vector3()),
+      move: (axis, d) => {
+        for (const key of new Set([...sel, K()])) { key.c ||= [0, 0, 0]; key.c[axis] = round(THREE.MathUtils.clamp(key.c[axis] + d * 1000, -1500, 1500), 1); }
+        rebuild(false); seek(time);
+      },
+      end: () => { rebuild(); drawBone(); },
+    });
+  }
   function drawBone() {
-    retint();
+    retint(); attachGizmo();
     for (const b of root.querySelectorAll('[data-bone]')) b.classList.toggle('on', b.dataset.bone === bone);
     $('.ed-sel-title').textContent = sel.size > 1 ? `${sel.size} clés choisies : les curseurs décalent toutes ces clés` : '';
     const k = K(); sliders.innerHTML = ''; if (!k) return;
-    if (bone === 'arme' && !A().arme) { sliders.innerHTML = '<p class="ed-note">Choisis d\'abord une arme (case « Arme » plus haut).</p>'; return; }
-    for (const key of A().keys) { key.r[bone] ||= [0, 0, 0]; key.w ||= [0, 0, 0]; }
+    if (bone === 'arme' && !A().arme) { sliders.innerHTML = '<p class="ed-note">Coche d\'abord une arme (cases « avec » plus haut).</p>'; return; }
+    for (const key of A().keys) { key.r[bone] ||= [0, 0, 0]; key.w ||= [0, 0, 0]; key.c ||= [0, 0, 0]; }
     const rows = AXES.map(([n, min, max], i) => [`r${i}`, n, min, max, 1, k.r[bone][i]]);
     if (bone === 'hips') rows.push(['p0', 'Monter / descendre', -400, 400, 1, k.p[0]], ['p1', 'Avancer / reculer', -300, 300, 1, k.p[1]]);
+    if (bone === 'corps') rows.push(['c0', 'Gauche / droite', -1500, 1500, 1, k.c[0]], ['c1', 'Monter / descendre', -1500, 1500, 1, k.c[1]], ['c2', 'Avancer / reculer', -1500, 1500, 1, k.c[2]]);
     if (bone === 'arme') rows.push(['w0', 'Gauche / droite', -300, 300, 1, k.w[0]], ['w1', 'Monter / descendre', -300, 300, 1, k.w[1]], ['w2', 'Avant / arrière', -300, 300, 1, k.w[2]]);
     for (const [id, name, min, max, step, v] of rows) {
       const row = document.createElement('label');
@@ -175,6 +202,7 @@ export function animMode({ fig, changed, toast, copyAnims, showLook }) {
     for (const [b] of BONES) { const e = new THREE.Euler().setFromQuaternion(P.q[b]); k.r[b] = [e.x, e.y, e.z].map((v) => round(R(v), 1)); }
     k.p = P.p.map((v) => round(v, 1));
     k.w = P.w.map((v) => round(v, 1));
+    k.c = P.c.map((v) => round(v, 1));
     return k;
   }
   function uniqueName(base) {
@@ -229,13 +257,29 @@ export function animMode({ fig, changed, toast, copyAnims, showLook }) {
     A().dur = d; drawFields(); drawKeys(); rebuild(); seek($('.a-stretch').checked ? time * k : time);
   };
   $('.a-loop').onchange = () => { A().loop = $('.a-loop').checked; drawList(); rebuild(); };
-  // une course tourne en boucle
-  $('.a-run').onchange = () => { A().run = $('.a-run').checked; if (A().run) { A().loop = true; $('.a-loop').checked = true; } drawList(); rebuild(); };
-  $('.a-ease').onchange = () => { A().ease = $('.a-ease').value; rebuild(); };
-  $('.a-arme').onchange = () => {
-    const v = $('.a-arme').value; if (v) A().arme = v; else delete A().arme;
-    showLook({ weapon: v }); if (v) bone = 'arme'; drawBone(); rebuild();
+  // a quoi sert l'animation ; une course tourne en boucle
+  $('.a-type').onchange = () => {
+    const t = $('.a-type').value;
+    if (t === 'geste') delete A().type; else A().type = t;
+    A().run = t === 'course'; if (!A().run) delete A().run;
+    if (t === 'course') A().loop = true;
+    if (t === 'frapper') A().loop = false;
+    // viser / frapper sans rien de coche : mains nues par defaut
+    if ((t === 'viser' || t === 'frapper') && !(A().armes || []).length) A().armes = A().arme ? [A().arme] : ['mains'];
+    drawList(); drawFields(); rebuild();
   };
+  $('.a-ease').onchange = () => { A().ease = $('.a-ease').value; rebuild(); };
+  // cases « avec quoi » : l'arme cochee en dernier est celle tenue dans l'apercu
+  function toggleWith(id) {
+    const combat = ['viser', 'frapper'].includes(animType(A()));
+    let w = A().armes || (A().arme ? [A().arme] : []);
+    if (w.includes(id)) w = w.filter((x) => x !== id); else w = combat ? [...w, id] : [id];
+    if (w.length) A().armes = w; else delete A().armes;
+    if (w.includes(id) && id !== 'mains') A().arme = id;
+    else if (!w.includes(A().arme)) { const o = w.find((x) => x !== 'mains'); if (o) A().arme = o; else delete A().arme; }
+    showLook({ weapon: A().arme || '' }); if (A().arme && id === A().arme) bone = 'arme';
+    drawFields(); drawBone(); rebuild();
+  }
   scrub.oninput = () => { setPlaying(false); seek(+scrub.value); };
   $('.a-kt').onchange = () => { active.t = round(THREE.MathUtils.clamp(+$('.a-kt').value || 0, 0, A().dur), 3); drawKeys(); rebuild(); seek(active.t); };
 
@@ -263,7 +307,7 @@ export function animMode({ fig, changed, toast, copyAnims, showLook }) {
     if (a === 'delkey') deleteKeys();
     if (a === 'copykeys') copyKeys();
     if (a === 'pastekeys') pasteKeys();
-    if (a === 'zero') { for (const k of sel) { k.r[bone] = [0, 0, 0]; if (bone === 'hips') k.p = [0, 0]; if (bone === 'arme') k.w = [0, 0, 0]; } drawBone(); rebuild(); }
+    if (a === 'zero') { for (const k of sel) { k.r[bone] = [0, 0, 0]; if (bone === 'hips') k.p = [0, 0]; if (bone === 'arme') k.w = [0, 0, 0]; if (bone === 'corps') k.c = [0, 0, 0]; } drawBone(); rebuild(); }
     if (a === 'posezero') { for (const k of sel) Object.assign(k, emptyPose()); drawBone(); rebuild(); }
     if (a === 'mirLR' || a === 'mirRL') {
       const from = a === 'mirLR' ? 'L' : 'R';
@@ -274,6 +318,7 @@ export function animMode({ fig, changed, toast, copyAnims, showLook }) {
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.bone) { bone = b.dataset.bone; drawBone(); }
+    if (b.dataset.with) toggleWith(b.dataset.with);
     if (b.dataset.a) act(b.dataset.a, b);
   });
 
@@ -291,7 +336,7 @@ export function animMode({ fig, changed, toast, copyAnims, showLook }) {
     root,
     help: 'Clic sur une clé = la choisir (Ctrl/Maj = plusieurs), glisser = déplacer (Alt = au centième). Ctrl+A toutes · Suppr supprimer · Ctrl+C / Ctrl+V copier / coller à l\'endroit du curseur · K clé ici · Espace lire · ← → clé précédente / suivante · Ctrl+Z / Ctrl+Y annuler / rétablir.',
     show() { shown = true; fig.mixer.stopAllAction(); fig.oneShot = null; fig.current = null; action = null; all(); },
-    hide() { shown = false; setPlaying(false); if (action) { action.stop(); action = null; } setTint([]); showLook({ weapon: '' }); },
+    hide() { shown = false; gizmo?.attach(null); setPlaying(false); if (action) { action.stop(); action = null; } setTint([]); showLook({ weapon: '' }); },
     reload() {
       const name = A()?.name; list = loadAnims(); if (!list.length) list.push(newAnim('Geste'));
       ai = Math.max(0, list.findIndex((a) => a.name === name)); active = null; sel = new Set();
@@ -309,6 +354,9 @@ export function animMode({ fig, changed, toast, copyAnims, showLook }) {
     retint,
     onPick(hit) {
       if (!hit) return;
+      // double-clic sur la figurine = toute la figurine
+      const now = performance.now(), dbl = now - (this.lastPick || 0) < 350; this.lastPick = now;
+      if (dbl) { bone = 'corps'; drawBone(); return; }
       if (hit.object.userData.weapon) { bone = 'arme'; drawBone(); return; }
       let o = hit.object; while (o && !o.isBone) o = o.parent;
       if (o && BONES.some(([b]) => b === o.name)) { bone = o.name; drawBone(); }

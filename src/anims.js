@@ -4,20 +4,26 @@
 //   dans le createur et joue quand on court avec Maj, sinon c'est un geste), keys: [{ t, r: { os: [x, y, z] }, p: [y, z] }] }
 //   r = rotations en degres dans le repere du parent (X = bascule, Y = tourner, Z = pencher)
 //   p = decalage du bassin en milliemes (monter / avancer)
+//   r.corps = rotation de toute la figurine autour de ses pieds, c = son deplacement en milliemes [x, y, z]
+//   (gauche / droite, monter, avancer) : pour les mouvements de tout le corps (fente, saut, vrille...)
+//   type : 'viser' | 'frapper' (combat, joue avec les armes cochees), sinon geste ou course (run) ;
+//   armes : ids de WEAPONS (et 'mains' = mains nues) avec lesquels l'animation de combat se joue ;
 //   arme : l'arme tenue dans la main droite pendant l'animation (id de WEAPONS, facultatif) ;
 //   r.arme = rotation de l'arme dans la main, w = son decalage en milliemes [x, y, z]
 import * as THREE from 'three';
 
 export const BONES = [
-  ['hips', 'Bassin'], ['spine', 'Torse'], ['head', 'Tête'],
+  ['corps', 'Toute la figurine'], ['hips', 'Bassin'], ['spine', 'Torse'], ['head', 'Tête'],
   ['armL', 'Bras G'], ['armR', 'Bras D'], ['handL', 'Main G'], ['handR', 'Main D'],
   ['legL', 'Jambe G'], ['legR', 'Jambe D'], ['arme', 'Arme'],
 ];
 export const MIRROR = { armL: 'armR', armR: 'armL', handL: 'handR', handR: 'handL', legL: 'legR', legR: 'legL' };
 export const BUILTIN = ['Idle', 'Walk', 'Run', 'Wave', 'Jump', 'Sit'];
+export const ANIM_TYPES = [['geste', 'Geste (barre des gestes)'], ['course', 'Course (Maj)'], ['viser', 'Viser (tenir K)'], ['frapper', 'Frapper (J)']];
+export const animType = (a) => a.type || (a.run ? 'course' : 'geste');
 
-// animations validees (ligne ANIMS collee telle quelle)
-export const SAVED_ANIMS = [{"name":"sprint","dur":5,"loop":false,"ease":"lineaire","keys":[{"t":0,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[0,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[0,0,0],"legR":[0,0,0]},"p":[0,0]},{"t":0.7,"r":{"hips":[0,0,0],"spine":[-75,0,0],"head":[0,0,0],"armL":[74,0,0],"armR":[75,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[0,0,0],"legR":[0,0,0]},"p":[0,0]}]},{"name":"type de course 1","dur":2,"loop":true,"ease":"doux","run":true,"keys":[{"t":0,"r":{"hips":[0,0,0],"spine":[29,0,0],"head":[0,0,0],"armL":[60,0,0],"armR":[63,0,0],"handL":[0,47,0],"handR":[0,-34,0],"legL":[53,0,0],"legR":[0,0,0]},"p":[0,0]},{"t":0.4,"r":{"hips":[0,0,0],"spine":[29,0,0],"head":[0,0,0],"armL":[65,0,0],"armR":[67,0,0],"handL":[0,47,0],"handR":[0,-34,0],"legL":[-22,0,0],"legR":[50,0,0]},"p":[0,0]},{"t":0.7,"r":{"hips":[0,0,0],"spine":[29,0,0],"head":[0,0,0],"armL":[62,0,0],"armR":[60,0,0],"handL":[0,47,0],"handR":[0,-34,0],"legL":[50,0,0],"legR":[-49,0,0]},"p":[0,0]},{"t":0.978,"r":{"hips":[0,0,0],"spine":[29,0,0],"head":[0,0,0],"armL":[65,0,0],"armR":[60,0,0],"handL":[0,47,0],"handR":[0,-34,0],"legL":[-39,0,0],"legR":[50,0,0]},"p":[0,0]},{"t":1.288,"r":{"hips":[0,0,0],"spine":[29,0,0],"head":[0,0,0],"armL":[71,0,0],"armR":[65,0,0],"handL":[0,47,0],"handR":[0,-34,0],"legL":[40,0,0],"legR":[-40,0,0]},"p":[0,0]},{"t":1.6,"r":{"hips":[0,0,0],"spine":[29,0,0],"head":[0,0,0],"armL":[65,0,0],"armR":[60,0,0],"handL":[0,47,0],"handR":[0,-34,0],"legL":[-39,0,0],"legR":[52,0,0]},"p":[0,0]},{"t":2,"r":{"hips":[0,0,0],"spine":[29,0,0],"head":[0,0,0],"armL":[72,0,0],"armR":[65,0,0],"handL":[0,47,0],"handR":[0,-34,0],"legL":[38,0,0],"legR":[-38,0,0]},"p":[0,0]}]},{"name":"type de course 2","dur":0.65,"loop":true,"ease":"doux","run":true,"keys":[{"t":0,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[54,0,0],"armR":[-52,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[-33,0,0],"legR":[30,0,0]},"p":[0,0]},{"t":0.15,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[-44,0,0],"armR":[46,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[27,0,0],"legR":[-33,0,0]},"p":[0,0]},{"t":0.325,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[52,0,0],"armR":[-60,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[-35,0,0],"legR":[33,0,0]},"p":[0,0]},{"t":0.5,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[-44,0,0],"armR":[46,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[27,0,0],"legR":[-33,0,0]},"p":[0,0]}]}];
+// animations validees (ligne ANIMS collee telle quelle) ; visees pistolet / sniper / fusil d'assaut validees le 2026-12-19
+export const SAVED_ANIMS = [{"name":"sprint","dur":5,"loop":false,"ease":"lineaire","keys":[{"t":0,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[0,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[0,0,0],"legR":[0,0,0]},"p":[0,0],"w":[0,0,0]},{"t":0.7,"r":{"hips":[0,0,0],"spine":[-75,0,0],"head":[0,0,0],"armL":[74,0,0],"armR":[75,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[0,0,0],"legR":[0,0,0]},"p":[0,0],"w":[0,0,0]}]},{"name":"type de course 1","dur":2,"loop":true,"ease":"doux","run":true,"keys":[{"t":0,"r":{"hips":[0,0,0],"spine":[29,0,0],"head":[0,0,0],"armL":[60,0,0],"armR":[63,0,0],"handL":[0,47,0],"handR":[0,-34,0],"legL":[53,0,0],"legR":[0,0,0]},"p":[0,0],"w":[0,0,0]},{"t":0.4,"r":{"hips":[0,0,0],"spine":[29,0,0],"head":[0,0,0],"armL":[65,0,0],"armR":[67,0,0],"handL":[0,47,0],"handR":[0,-34,0],"legL":[-22,0,0],"legR":[50,0,0]},"p":[0,0],"w":[0,0,0]},{"t":0.7,"r":{"hips":[0,0,0],"spine":[29,0,0],"head":[0,0,0],"armL":[62,0,0],"armR":[60,0,0],"handL":[0,47,0],"handR":[0,-34,0],"legL":[50,0,0],"legR":[-49,0,0]},"p":[0,0],"w":[0,0,0]},{"t":0.978,"r":{"hips":[0,0,0],"spine":[29,0,0],"head":[0,0,0],"armL":[65,0,0],"armR":[60,0,0],"handL":[0,47,0],"handR":[0,-34,0],"legL":[-39,0,0],"legR":[50,0,0]},"p":[0,0],"w":[0,0,0]},{"t":1.288,"r":{"hips":[0,0,0],"spine":[29,0,0],"head":[0,0,0],"armL":[71,0,0],"armR":[65,0,0],"handL":[0,47,0],"handR":[0,-34,0],"legL":[40,0,0],"legR":[-40,0,0]},"p":[0,0],"w":[0,0,0]},{"t":1.6,"r":{"hips":[0,0,0],"spine":[29,0,0],"head":[0,0,0],"armL":[65,0,0],"armR":[60,0,0],"handL":[0,47,0],"handR":[0,-34,0],"legL":[-39,0,0],"legR":[52,0,0]},"p":[0,0],"w":[0,0,0]},{"t":2,"r":{"hips":[0,0,0],"spine":[29,0,0],"head":[0,0,0],"armL":[72,0,0],"armR":[65,0,0],"handL":[0,47,0],"handR":[0,-34,0],"legL":[38,0,0],"legR":[-38,0,0]},"p":[0,0],"w":[0,0,0]}]},{"name":"type de course 2","dur":0.65,"loop":true,"ease":"doux","run":true,"keys":[{"t":0,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[54,0,0],"armR":[-52,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[-33,0,0],"legR":[30,0,0]},"p":[0,0]},{"t":0.15,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[-44,0,0],"armR":[46,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[27,0,0],"legR":[-33,0,0]},"p":[0,0]},{"t":0.325,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[52,0,0],"armR":[-60,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[-35,0,0],"legR":[33,0,0]},"p":[0,0]},{"t":0.5,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[-44,0,0],"armR":[46,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[27,0,0],"legR":[-33,0,0]},"p":[0,0]}]},{"name":"vise au pistolet","dur":0.3,"loop":false,"ease":"doux","keys":[{"t":0,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[0,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[0,0,0],"legR":[0,0,0],"arme":[0,0,0]},"p":[0,0],"w":[0,0,0]},{"t":0.3,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[-90,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[0,0,0],"legR":[0,0,0],"arme":[0,0,0]},"p":[0,0],"w":[0,0,0]}],"armes":["pistolet"],"arme":"pistolet","type":"viser"},{"name":"vise au sniper","dur":1,"loop":false,"ease":"doux","keys":[{"t":0,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[0,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[0,0,0],"legR":[0,0,0],"arme":[0,0,0]},"p":[0,0],"w":[0,0,0]},{"t":1,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[-90,0,0],"handL":[0,0,0],"handR":[0,0,0],"legL":[0,0,0],"legR":[0,0,0],"arme":[0,0,-180]},"p":[0,0],"w":[0,0,0]}],"armes":["sniper"],"arme":"sniper","type":"viser"},{"name":"vise au fusil d'assaut","dur":0.3,"loop":false,"ease":"doux","keys":[{"t":0,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[0,0,0],"handL":[0,0,0],"handR":[0,-40,0],"legL":[0,0,0],"legR":[0,0,0],"arme":[0,0,0]},"p":[0,0],"w":[0,0,0]},{"t":0.3,"r":{"hips":[0,0,0],"spine":[0,0,0],"head":[0,0,0],"armL":[0,0,0],"armR":[-90,0,3],"handL":[0,0,0],"handR":[0,-40,0],"legL":[0,0,0],"legR":[0,0,0],"arme":[8,-7,-180]},"p":[0,0],"w":[0,0,0]}],"armes":["fusil"],"arme":"fusil","type":"viser"}];
 
 const KEY = 'olibimticy.anims';
 // liste de travail : celle de l'appareil si elle existe (l'editeur l'enregistre), sinon les animations validees,
@@ -39,7 +45,9 @@ export function saveAnims(list, deleted = []) {
   localStorage.setItem(KEY, JSON.stringify({ list, deleted: [...del] }));
 }
 
-export const emptyPose = () => ({ r: Object.fromEntries(BONES.map(([b]) => [b, [0, 0, 0]])), p: [0, 0], w: [0, 0, 0] });
+export const emptyPose = () => ({ r: Object.fromEntries(BONES.map(([b]) => [b, [0, 0, 0]])), p: [0, 0], w: [0, 0, 0], c: [0, 0, 0] });
+// position / rotation de repos de la figurine entiere (racine du modele, nommee « corps » dans figure.js)
+export const CORPS_REST = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
 export function newAnim(name) {
   return { name, dur: 1, loop: false, ease: 'doux', keys: [{ t: 0, ...emptyPose() }, { t: 1, ...emptyPose() }] };
 }
@@ -55,7 +63,7 @@ export function poseAt(anim, t) {
   while (i < keys.length - 1 && keys[i + 1].t <= t) i++;
   const a = keys[i], b = keys[Math.min(i + 1, keys.length - 1)];
   const k = b.t > a.t ? ease(THREE.MathUtils.clamp((t - a.t) / (b.t - a.t), 0, 1), anim.ease) : 0;
-  const out = { q: {}, p: [0, 0], w: [0, 0, 0] };
+  const out = { q: {}, p: [0, 0], w: [0, 0, 0], c: [0, 0, 0] };
   for (const [bone] of BONES) {
     const ra = a.r[bone] || [0, 0, 0], rb = b.r[bone] || [0, 0, 0];
     const qa = new THREE.Quaternion().setFromEuler(new THREE.Euler(D(ra[0]), D(ra[1]), D(ra[2])));
@@ -66,6 +74,8 @@ export function poseAt(anim, t) {
   out.p = [pa[0] + (pb[0] - pa[0]) * k, pa[1] + (pb[1] - pa[1]) * k];
   const wa = a.w || [0, 0, 0], wb = b.w || [0, 0, 0];
   out.w = wa.map((v, i) => v + (wb[i] - v) * k);
+  const ca = a.c || [0, 0, 0], cb = b.c || [0, 0, 0];
+  out.c = ca.map((v, i) => v + (cb[i] - v) * k);
   return out;
 }
 
@@ -73,18 +83,21 @@ export function poseAt(anim, t) {
 // dans la pose de l'animation precedente
 export function buildClip(anim, hipsRest) {
   const n = Math.max(2, Math.round(anim.dur * 30) + 1);
-  const times = [], rot = Object.fromEntries(BONES.map(([b]) => [b, []])), pos = [], wpos = [];
+  const times = [], rot = Object.fromEntries(BONES.map(([b]) => [b, []])), pos = [], wpos = [], cpos = [];
   for (let i = 0; i < n; i++) {
     const t = (anim.dur * i) / (n - 1);
     const P = poseAt(anim, t);
     times.push(t);
+    P.q.corps.premultiply(CORPS_REST.q);
     for (const [b] of BONES) rot[b].push(...P.q[b].toArray());
+    cpos.push(CORPS_REST.p.x + P.c[0] * 0.001, CORPS_REST.p.y + P.c[1] * 0.001, CORPS_REST.p.z + P.c[2] * 0.001);
     pos.push(hipsRest.x, hipsRest.y + P.p[0] * 0.001, hipsRest.z + P.p[1] * 0.001);
     wpos.push(...P.w.map((v) => v * 0.001));
   }
   const tracks = BONES.map(([b]) => new THREE.QuaternionKeyframeTrack(`${b}.quaternion`, times, rot[b]));
   tracks.push(new THREE.VectorKeyframeTrack('hips.position', times, pos));
   tracks.push(new THREE.VectorKeyframeTrack('arme.position', times, wpos));
+  tracks.push(new THREE.VectorKeyframeTrack('corps.position', times, cpos));
   return new THREE.AnimationClip(anim.name, anim.dur, tracks);
 }
 

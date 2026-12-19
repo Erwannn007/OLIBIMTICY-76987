@@ -287,3 +287,11 @@ body.editing #gestures { display: none; }
 @media (pointer: coarse) { #pickup { bottom: calc(150px + var(--safe-b)); } }
 body.editing #armory { display: none; }
 body.armory #stick-zone, body.armory #touch-buttons, body.armory #gestures { display: none; }
+
+/* combat */
+@media (pointer: coarse) { #touch-buttons .fight { background: #ffd0c8; } }
+#arm-tuner .a-with button { padding: 4px 7px; font-size: 12px; }
+#arm-tuner .a-with button.on { background: var(--accent); }
+#arm-tuner .a-with button.prev { outline: 3px solid var(--blue); outline-offset: 1px; }
+#arm-tuner .at-bones .a-corps { flex-basis: 100%; background: #e3f0ff; }
+#arm-tuner .at-bones .a-corps.on { background: var(--accent); }

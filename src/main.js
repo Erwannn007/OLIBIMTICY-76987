@@ -7,6 +7,7 @@ import { Creator } from './creator.js';
 import { Studio, Thumbs } from './studio.js';
 import { randomLook, DEFAULT_LOOK } from './look.js';
 import { Armory } from './armory.js';
+import { weaponName } from './weapons.js';
 
 const SAVE_KEY = 'olibimticy.v1';
 const WALK = 1.6, RUN = 3.6, GRAV = 18, JUMP_V = 5.2;
@@ -102,6 +103,7 @@ function loadSave() {
 function control(f) {
   if (player && player !== f) { player.ai.t = 1 + Math.random() * 2; player.ai.goal = null; }
   if (f.sitting) standUp(f);
+  if (player) stopAim(player);
   player = f;
   hud.name.textContent = f.look.name;
   toast(`Tu joues ${f.look.name}`);
@@ -278,8 +280,24 @@ function steer(f, dx, dz, speed, dt) {
   }
 }
 
+// combat : J / Frapper = animation « frapper » de l'arme tenue (ou mains nues) ; tenir K / Viser = animation « viser »
+// (on ne marche plus, le joystick oriente la visee). Les animations se font dans l'editeur, onglet Anim.
+let noAnimT = 0;
+function noCombatAnim(f, type) {
+  if (noAnimT > 0) return; noAnimT = 2.5;
+  const w = f.look.weapon ? weaponName(f.look.weapon) : 'mains nues';
+  toast(`Pas d'animation « ${type} » pour ${w} : crée-la dans l'éditeur (onglet Anim)`);
+}
+function strike(f) {
+  const n = f.combatAnim('frapper');
+  if (!n) { noCombatAnim(f, 'frapper'); return; }
+  f.emoting = null; f.oneShot = null; f.play(n, 0.08, true); f.oneShot = n;
+}
+function stopAim(f) { if (!f.aiming) return; f.aiming = null; if (!f.oneShot) f.play('Idle', 0.15, true); else f.base = 'Idle'; }
+
 function updatePlayer(f, dt) {
   const mv = input.move();
+  noAnimT -= dt;
   if (f.sitting) {
     if (mv.m > 0.3 || input.pressed('jump') || input.pressed('sit')) standUp(f);
     return;
@@ -288,6 +306,22 @@ function updatePlayer(f, dt) {
   camFwd.set(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
   camRight.set(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
   const dx = camRight.x * mv.x + camFwd.x * mv.y, dz = camRight.z * mv.x + camFwd.z * mv.y;
+  const onGround = f.pos.y <= 0.0001;
+  // manette : LT a cote d'un banc = s'asseoir, sinon viser
+  if (input.lastDevice === 'pad' && input.pressed('aim') && onGround && !f.aiming && trySit(f)) return;
+  if (input.held('aim') && onGround) {
+    if (!f.aiming) {
+      const n = f.combatAnim('viser');
+      if (n) { f.aiming = n; f.emoting = null; f.oneShot = null; f.play(n, 0.12, true); }
+      else noCombatAnim(f, 'viser');
+    }
+    if (f.aiming) {
+      if (mv.m > 0.05) f.targetHeading = Math.atan2(dx, dz);
+      if (input.pressed('hit')) strike(f);   // en visant, Frapper joue l'animation puis on revient en visee
+      return;
+    }
+  } else stopAim(f);
+  if (input.pressed('hit') && onGround && !(input.lastDevice === 'pad' && armory.near)) strike(f);
   const running = input.held('run');
   const speed = (running ? RUN : WALK) * Math.max(mv.m, mv.m > 0.05 ? 0.35 : 0);
   if (mv.m > 0.05) {
@@ -305,7 +339,7 @@ function updatePlayer(f, dt) {
   if (runAct) runAct.timeScale = THREE.MathUtils.clamp(speed / RUN * 1.2, 0.6, 1.3);
   if (input.pressed('jump') && grounded) { f.vy = JUMP_V; f.playOnce('Jump'); }
   // ramasser l'arme a cote (T ; a la manette, X sert a ramasser quand une arme est a portee)
-  if ((input.pressed('take') || (input.lastDevice === 'pad' && input.pressed('wave'))) && armory.near) armory.pickup(f, armory.near);
+  if ((input.pressed('take') || (input.lastDevice === 'pad' && input.pressed('hit'))) && armory.near) armory.pickup(f, armory.near);
   else if (input.pressed('wave') && grounded && mv.m < 0.05) f.playOnce('Wave');
   if (input.pressed('armory')) armory.openPanel();
   if (input.pressed('sit') && grounded) { if (!trySit(f)) toast('Approche-toi d\'un banc pour t\'asseoir'); }

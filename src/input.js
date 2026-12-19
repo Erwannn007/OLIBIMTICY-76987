@@ -9,10 +9,10 @@ const KEYS = {
   Equal: 'zoomIn', NumpadAdd: 'zoomIn', Minus: 'zoomOut', NumpadSubtract: 'zoomOut', KeyB: 'gestures',
   Digit1: 'g1', Digit2: 'g2', Digit3: 'g3', Digit4: 'g4', Digit5: 'g5', Digit6: 'g6', Digit7: 'g7', Digit8: 'g8', Digit9: 'g9',
   KeyP: 'pixel', KeyV: 'view', PageUp: 'catPrev', PageDown: 'catNext', Enter: 'ok', NumpadEnter: 'ok', Escape: 'back', Backspace: 'back', KeyG: 'random',
-  KeyI: 'armory', KeyT: 'take',
+  KeyI: 'armory', KeyT: 'take', KeyJ: 'hit', KeyK: 'aim',
 };
 // mapping manette standard
-const PAD = { 0: 'jump', 1: 'run', 2: 'wave', 3: 'next', 4: 'rotL', 5: 'rotR', 7: 'run', 6: 'sit', 8: 'spawn', 9: 'creator',
+const PAD = { 0: 'jump', 1: 'run', 2: 'hit', 3: 'next', 4: 'rotL', 5: 'rotR', 7: 'run', 6: 'aim', 8: 'spawn', 9: 'creator',
   12: 'up', 13: 'down', 14: 'left', 15: 'right', 10: 'pixel', 11: 'edit' };
 // dans les menus, A/B/Y servent a valider / annuler / hasard
 const PAD_MENU = { 0: 'pick', 1: 'back', 2: 'view', 3: 'random', 9: 'ok', 12: 'up', 13: 'down', 14: 'left', 15: 'right', 4: 'catPrev', 5: 'catNext' };
@@ -43,6 +43,10 @@ export class Input {
     });
     addEventListener('keyup', (e) => { const v = KEYS[e.code]; if (v) this.keys.delete(v); });
     addEventListener('blur', () => { this.keys.clear(); this.touch.clear(); });
+    // souris : clic droit maintenu = viser
+    addEventListener('contextmenu', (e) => { if (e.target.id === 'game') e.preventDefault(); });
+    addEventListener('mousedown', (e) => { if (e.button === 2 && e.target.id === 'game') this.keys.add('aim'); });
+    addEventListener('mouseup', (e) => { if (e.button === 2) this.keys.delete('aim'); });
     addEventListener('wheel', (e) => { this.zoomDelta += Math.sign(e.deltaY); }, { passive: true });
   }
 
