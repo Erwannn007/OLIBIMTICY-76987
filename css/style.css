@@ -123,6 +123,42 @@ body.editing #hud, body.editing #toast { display: none; }
 .st-actions button { flex: 1; padding: 9px 4px; }
 .st-help { font-size: 11px; opacity: .7; min-height: 1em; flex-shrink: 0; }
 
+/* createur : reperes clavier / manette (touches affichees selon l'appareil utilise en dernier) */
+.st-tabbar { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.st-tabbar .st-tabs { flex: 1; min-width: 0; }
+.st-key { display: none; }
+body[data-device=pad] .st-key[data-pad], body[data-device=keyboard] .st-key[data-kb] {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 5px;
+  font: bold 11px/1 system-ui, sans-serif; color: #fff; background: var(--ink); border-radius: 10px; flex-shrink: 0; white-space: nowrap;
+}
+body[data-device=pad] .st-key[data-pad]::before { content: attr(data-pad); }
+body[data-device=keyboard] .st-key[data-kb]::before { content: attr(data-kb); }
+body[data-device=pad] .st-key[data-pad="A"] { background: #2f9e44; }
+body[data-device=pad] .st-key[data-pad="B"] { background: #d9382f; }
+body[data-device=pad] .st-key[data-pad="X"] { background: #2c63c9; }
+body[data-device=pad] .st-key[data-pad="Y"] { background: #e0a800; }
+.st-row h3 { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; position: sticky; top: -2px; z-index: 2; background: var(--paper); padding: 4px 2px; margin: -4px -2px 6px; }
+.st-row.sel h3 { background: #fff3cf; }
+.st-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.st-row .st-val { text-transform: none; letter-spacing: 0; font-weight: normal; opacity: .9; }
+.st-row .st-arrow { display: none; color: var(--ink); }
+.st-row .st-nav { margin-left: auto; display: none; }
+.st-row.sel .st-nav { display: inline-flex; }
+.st-row[hidden] { display: none; }
+/* manette / clavier : la ligne active saute aux yeux, les autres s'effacent */
+body[data-device=pad] .st-row, body[data-device=keyboard] .st-row { transition: opacity .15s; }
+body[data-device=pad] .st-row:not(.sel) { opacity: .45; }
+body[data-device=pad] .st-row.sel, body[data-device=keyboard] .st-row.sel {
+  border: 3px solid var(--ink); border-style: solid; background: #fff3cf; box-shadow: 4px 4px 0 var(--accent);
+}
+body[data-device=pad] .st-row.sel h3, body[data-device=keyboard] .st-row.sel h3 { opacity: 1; }
+body[data-device=pad] .st-row.sel .st-arrow, body[data-device=keyboard] .st-row.sel .st-arrow { display: inline; animation: st-blink 1s steps(2) infinite; }
+body[data-device=pad] .st-row.sel .st-opt.on, body[data-device=keyboard] .st-row.sel .st-opt.on,
+body[data-device=pad] .st-row.sel .st-sw.on, body[data-device=keyboard] .st-row.sel .st-sw.on { animation: st-focus 1.2s ease-in-out infinite; }
+@keyframes st-focus { 0%, 100% { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--accent); } 50% { box-shadow: 0 0 0 3px var(--ink), 0 0 0 9px var(--accent); } }
+@keyframes st-blink { 50% { opacity: 0; } }
+body[data-device=pad] .st-help { font-size: 12px; opacity: 1; background: var(--ink); color: var(--paper); padding: 5px 8px; border-radius: 4px; }
+
 /* aide */
 #help { position: fixed; inset: 0; background: rgba(42, 33, 64, .55); display: none; align-items: center; justify-content: center; z-index: 20; padding: 12px; }
 #help.open { display: flex; }

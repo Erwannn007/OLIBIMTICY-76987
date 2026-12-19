@@ -8,14 +8,14 @@ const KEYS = {
   Tab: 'next', KeyE: 'rotR', KeyR: 'rotL', KeyC: 'creator', KeyN: 'spawn', KeyM: 'edit',
   Equal: 'zoomIn', NumpadAdd: 'zoomIn', Minus: 'zoomOut', NumpadSubtract: 'zoomOut', KeyB: 'gestures',
   Digit1: 'g1', Digit2: 'g2', Digit3: 'g3', Digit4: 'g4', Digit5: 'g5', Digit6: 'g6', Digit7: 'g7', Digit8: 'g8', Digit9: 'g9',
-  KeyP: 'pixel', KeyV: 'view', PageUp: 'catPrev', PageDown: 'catNext', Enter: 'ok', NumpadEnter: 'ok', Escape: 'back', Backspace: 'back', KeyG: 'random',
+  KeyP: 'pixel', KeyV: 'view', PageUp: 'catPrev', PageDown: 'catNext', Enter: 'ok', NumpadEnter: 'ok', Escape: 'back', Backspace: 'back', KeyG: 'random', Home: 'pageL', End: 'pageR',
   KeyI: 'armory', KeyT: 'take', KeyJ: 'hit', KeyL: 'heavy', KeyK: 'aim',
 };
 // mapping manette standard
 const PAD = { 0: 'jump', 1: 'run', 2: 'hit', 3: 'next', 4: 'rotL', 5: 'rotR', 7: 'heavy', 6: 'aim', 8: 'spawn', 9: 'creator',
   12: 'up', 13: 'down', 14: 'left', 15: 'right', 10: 'pixel', 11: 'edit' };
 // dans les menus, A/B/Y servent a valider / annuler / hasard
-const PAD_MENU = { 0: 'pick', 1: 'back', 2: 'view', 3: 'random', 9: 'ok', 12: 'up', 13: 'down', 14: 'left', 15: 'right', 4: 'catPrev', 5: 'catNext' };
+const PAD_MENU = { 0: 'pick', 1: 'back', 2: 'view', 3: 'random', 9: 'ok', 12: 'up', 13: 'down', 14: 'left', 15: 'right', 4: 'catPrev', 5: 'catNext', 6: 'pageL', 7: 'pageR' };
 const NAV = ['up', 'down', 'left', 'right'];
 
 export class Input {
