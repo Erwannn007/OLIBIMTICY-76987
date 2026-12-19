@@ -16,7 +16,7 @@ export const HATS = [
   ['casque', 'Casque'], ['bonnet', 'Bonnet'],
 ];
 export const EYES = [['simples', 'Simples'], ['cils', 'Cils'], ['lunettes', 'Lunettes'], ['soleil', 'Soleil']];
-export const BEARDS = [['none', 'Aucune'], ['moustache', 'Moustache'], ['barbe', 'Barbe'], ['bouc', 'Bouc']];
+export const BEARDS = [['none', 'Aucune'], ['moustache', 'Moustache'], ['barbe', 'Barbe'], ['bouc', 'Bouc'], ['fournie', 'Barbe fournie']];
 export const PATTERNS = [['uni', 'Uni'], ['rayures', 'Rayures'], ['boutons', 'Boutons'], ['cravate', 'Cravate'],
   ['veste', 'Veste'], ['salopette', 'Salopette'], ['etoile', 'Etoile'], ['ceinture', 'Ceinture']];
 // types de course : « Run » du jeu + ceux faits dans l'editeur (#edit, onglet Anim, case « type de course »)

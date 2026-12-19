@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sculpter la barbe</title>
+<script type="importmap">
+  { "imports": { "three": "../lib/three/three.module.js", "three/addons/": "../lib/three/addons/" } }
+</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font: 14px/1.35 -apple-system, system-ui, sans-serif; background: #e9e9ec; }
+  canvas { display: block; touch-action: none; }
+  #panel { position: fixed; top: 10px; left: 10px; width: 250px; background: #fffffff0; border-radius: 12px;
+           box-shadow: 0 2px 12px #0002; padding: 10px 12px; user-select: none; max-height: calc(100% - 40px); overflow: auto; }
+  h1 { font-size: 16px; margin: 0 0 8px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #777; margin: 12px 0 5px; }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; }
+  button { font: inherit; padding: 5px 8px; border: 1px solid #ccc; background: #f6f6f8; border-radius: 7px; cursor: pointer; }
+  button:hover { background: #ececf0; }
+  button.on { background: #2c63c9; color: #fff; border-color: #2c63c9; }
+  button.primary { background: #1f9d55; color: #fff; border-color: #1f9d55; width: 100%; padding: 8px; font-weight: 600; }
+  button.tool { flex: 1 1 45%; text-align: left; }
+  button.tool small { opacity: .7; }
+  label.slider { display: block; margin: 4px 0; }
+  label.slider input { width: 100%; }
+  #help { font-size: 12px; color: #555; margin: 8px 0 0; }
+  #msg { font-size: 12px; color: #1f7a45; margin-top: 6px; min-height: 1em; }
+  #ring { position: fixed; border: 2px solid #2c63c9; border-radius: 50%; pointer-events: none; display: none; transform: translate(-50%, -50%); }
+  #ref { position: fixed; right: 10px; top: 10px; width: 300px; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px #0002; padding: 6px; display: none; }
+  #ref img { width: 100%; display: block; border-radius: 8px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>Sculpter la barbe</h1>
+  <h2>Pinceau</h2>
+  <div class="row" id="tools">
+    <button class="tool" data-tool="grab">Saisir <small>G</small></button>
+    <button class="tool" data-tool="scrape">Raboter <small>R</small></button>
+    <button class="tool" data-tool="push">Gonfler <small>P</small></button>
+    <button class="tool" data-tool="smooth">Lisser <small>S</small></button>
+  </div>
+  <label class="slider">Taille <span id="rv"></span><input type="range" id="radius" min="3" max="80" step="1"></label>
+  <label class="slider">Force <span id="sv"></span><input type="range" id="strength" min="5" max="100" step="1"></label>
+  <div class="row">
+    <button id="sym">Symétrie gauche/droite <small>X</small></button>
+  </div>
+  <h2>Vue</h2>
+  <div class="row">
+    <button data-view="face">Face <small>1</small></button><button data-view="34">3/4</button>
+    <button data-view="profil">Profil <small>3</small></button><button data-view="dessous">Dessous</button>
+    <button data-view="dos">Dos</button>
+  </div>
+  <div class="row" style="margin-top:5px">
+    <button id="head">Tête <small>H</small></button><button id="facets">Facettes</button><button id="refbtn">Photos</button>
+  </div>
+  <h2>Modifs</h2>
+  <div class="row">
+    <button id="undo">↶ Annuler</button><button id="redo">↷ Rétablir</button><button id="reset">Original</button>
+  </div>
+  <h2>Pour Claude</h2>
+  <button class="primary" id="save">Enregistrer le fichier</button>
+  <div id="msg"></div>
+  <p id="help">
+    <b>Clic gauche</b> sur la barbe : sculpter.<br>
+    <b>Clic gauche</b> dans le vide ou <b>clic droit</b> : tourner.<br>
+    <b>Molette</b> : zoom. <b>Maj + clic droit</b> : déplacer la vue.<br>
+    <b>Maj</b> pendant un coup : lisser. <b>Ctrl</b> pendant Gonfler : creuser.<br>
+    <b>[ ]</b> : taille. <b>Ctrl+Z</b> / <b>Ctrl+Maj+Z</b>.<br>
+    <b>Raboter</b> coupe ce qui dépasse d'un plan : passe-le le long d'un côté pour le rendre bien droit.
+    Ton travail est gardé même si tu fermes la page.
+  </p>
+</div>
+<div id="ring"></div>
+<div id="ref">
+  <div style="overflow:hidden;height:222px;border-radius:8px;margin-bottom:6px"><img src="../assets/source/beard/BD_Fournie/ref/sur_figurine.png" alt="" style="width:1000px;max-width:none;margin:-267px 0 0 -333px"></div>
+  <img src="../assets/source/beard/BD_Fournie/ref/piece_seule.png" alt="">
+</div>
+<script type="module" src="sculpt.js"></script>
+</body>
+</html>
